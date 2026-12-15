@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "title": {
     "zh-TW": "視界回復",
     "en": "Vision Restore",
@@ -282,7 +282,7 @@
     "ball",
     "notify"
   ],
-  "readAllFrom": "resume",
+  "readAllFrom": "start",
   "highlight": {
     "radius": 0.07,
     "coarseRadius": 0.14
