@@ -156,7 +156,9 @@ const STYLES = {
   // 金髮大頭：只有頭，浮在空中（依設計者照片做的 Q 版）
   meq:    { skin: 0xf1c9a5, hair: 0xf3e7b3, blush: 0xe89a86, headOnly: true },
   // 寫實大頭：用設計者的照片貼在頭上（assets/me-face.png）
-  me:     { skin: 0xc29a88, hair: 0xe6d9aa, limbs: true, photo: 'assets/me-face.png' }
+  me:     { skin: 0xc29a88, hair: 0xe6d9aa, limbs: true, photo: 'assets/me-face.png' },
+  // 螺旋槳帽蛋頭：照片蛋頭＋原創四色螺旋槳帽，飛在空中
+  meprop: { skin: 0xc29a88, hair: 0xe6d9aa, limbs: true, propeller: true, photo: 'assets/me-face.png' }
 };
 
 const C_OF = (st) => STYLES[st] || STYLES.cat;
@@ -340,6 +342,7 @@ class BuiltinCharacter extends CharacterBase {
       const cy = head.position.y + CY;
       const L = buildLimbs(this.body, R.x * 0.95, cy - R.y * 0.3);
       this.legs = L.legs; this.arms = L.arms;
+      if (C.propeller) this._propHat(0, R, CY);
     } else head.scale.setScalar(1.35);
     const S = 0.30 / 302;                                  // 照片像素 → 頭部單位（頭寬 604 像素）
     const px = (x, y) => ({ x: (x - 802) * S, y: (807 - y) * S });
@@ -370,6 +373,7 @@ class BuiltinCharacter extends CharacterBase {
       const th = rnd() * Math.PI * 2, ph = rnd() * 1.2;
       const d = new THREE.Vector3(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th));
       if (d.z > 0.35) continue;                              // 前面交給照片
+      if (C.propeller && d.y > 0.45) continue;              // 帽子蓋住的地方不用頭髮
       const m = new THREE.Mesh(spike, hairMat);
       m.position.set(d.x * R.x * 1.03, CY + d.y * R.y * 1.02, d.z * R.z * 1.03);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().add(new THREE.Vector3(0, 0.5, 0)).normalize());
@@ -408,6 +412,27 @@ class BuiltinCharacter extends CharacterBase {
     this.mouthClosed = 0.001; this.mouthOpen = 0.028;
   }
 
+  /** 四色拼接的螺旋槳帽（原創造型） */
+  _propHat(headY, R, CY) {
+    const hat = new THREE.Group(); hat.position.y = headY; this.head.add(hat);
+    const baseY = CY + R.y * 0.58, k = Math.sqrt(1 - 0.58 * 0.58);
+    const cols = [0xe63946, 0xffd166, 0x118ab2, 0x06d6a0];
+    cols.forEach((c, i) => {
+      const w = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12, i * Math.PI / 2, Math.PI / 2, 0, Math.PI / 2), toon(c));
+      w.scale.set(R.x * k * 1.07, R.y * 0.52, R.z * k * 1.07); w.position.y = baseY; w.rotation.y = -0.4; hat.add(w);
+    });
+    const band = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 8, 32), toon(0x1d3557));
+    band.scale.set(R.x * k * 1.07, R.z * k * 1.07, 0.6); band.rotation.x = Math.PI / 2; band.position.y = baseY + 0.005; hat.add(band);
+    const topY = baseY + R.y * 0.52;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.07, 8), toon(0x9aa0a6)); stem.position.y = topY + 0.03; hat.add(stem);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 10), toon(0xe63946)); knob.position.y = topY + 0.07; hat.add(knob);
+    const prop = this.prop = new THREE.Group(); prop.position.y = topY + 0.065; hat.add(prop);
+    [0, Math.PI].forEach((a, i) => {
+      const blade = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), toon(i ? 0xffd166 : 0x118ab2));
+      blade.scale.set(0.16, 0.012, 0.04); blade.position.set(Math.cos(a) * 0.16, 0, Math.sin(a) * 0.16); blade.rotation.set(0.25 * (i ? -1 : 1), -a, 0); prop.add(blade);
+    });
+  }
+
   hop() { this._hopT = 0; }
 
   update(dt) {
@@ -425,6 +450,13 @@ class BuiltinCharacter extends CharacterBase {
       const tilt = { point: 0.35, think: -0.3, shrug: 0.25, cheer: Math.sin(t * 8) * 0.2, wave: Math.sin(t * 6) * 0.25 }[this.pose] || 0;
       this.body.rotation.z = damp(this.body.rotation.z, tilt, 8, dt);
       this.body.rotation.x = damp(this.body.rotation.x, this.walking ? 0.25 : 0, 6, dt);
+    } else if (this.C.propeller) {
+      // 螺旋槳帽：整顆飛在空中，腳垂著晃，移動時往前傾
+      this.prop.rotation.y += dt * 28;
+      const hover = 0.22 + Math.sin(t * 2.4) * 0.03 + bob * 1.2;
+      this.body.position.y = hover * this.body.scale.y;
+      this.legs.forEach((l, i) => { l.rotation.x = damp(l.rotation.x, Math.sin(t * 3 + i * 1.7) * 0.18 + (this.walking ? 0.35 : 0), 6, dt); });
+      this.body.rotation.x = damp(this.body.rotation.x, this.walking ? 0.22 : 0, 6, dt);
     } else this.body.position.y = bob * this.body.scale.y;
     // 頭看向注視點
     const la = this._lookAngles(this.height * 0.75);
