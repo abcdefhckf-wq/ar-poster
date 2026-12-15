@@ -1,15 +1,15 @@
 {
-  "version": 12,
+  "version": 13,
   "title": {
-    "zh-TW": "視線中斷偵測與焦點還原",
-    "en": "Gaze Interruption & Focus Restore",
-    "ja": "視線中断検出とフォーカス復元",
-    "id": "Deteksi Gangguan Pandangan & Pemulihan Fokus"
+    "zh-TW": "視界回復",
+    "en": "Vision Restore",
+    "ja": "視界回復",
+    "id": "Pemulihan Pandangan"
   },
   "poster": {
-    "image": "assets/poster.jpg",
-    "target": "assets/targets.mind",
-    "aspect": 1.4151
+    "image": "assets/poster-shijie.jpg",
+    "target": "assets/targets-shijie.mind",
+    "aspect": 1.4133
   },
   "highlightMode": "auto",
   "coarseRows": 3,
@@ -105,58 +105,100 @@
   "lineAudio": {},
   "regions": [
     {
-      "id": "s1",
-      "x": 0.0504,
-      "y": 0.1781,
-      "w": 0.8992,
-      "h": 0.1318,
+      "id": "intro",
+      "x": 0.03,
+      "y": 0.14,
+      "w": 0.55,
+      "h": 0.13,
       "text": {
-        "zh-TW": "研究動機。讀者在閱讀時常被手機、聲音或旁人打斷。回到畫面後，往往要花好幾秒重新尋找剛才讀到的位置。我們希望用網路攝影機偵測視線中斷，並在回來的瞬間把最後讀到的句子標示出來。",
-        "en": "Motivation. Readers are often interrupted by phones, sounds, or people nearby. When they come back, it takes several seconds to find where they were. We use a webcam to detect gaze interruptions and mark the last sentence read the moment the reader returns.",
-        "ja": "研究の動機。読書中、スマホや音、周りの人によく邪魔されます。画面に戻ると、さっき読んでいた場所を探すのに数秒かかります。私たちはウェブカメラで視線の中断を検出し、戻った瞬間に最後に読んだ文を示します。",
-        "id": "Motivasi. Pembaca sering terganggu oleh ponsel, suara, atau orang di sekitar. Saat kembali, butuh beberapa detik untuk menemukan bagian yang tadi dibaca. Kami memakai webcam untuk mendeteksi gangguan pandangan dan menandai kalimat terakhir saat pembaca kembali."
+        "zh-TW": "前言。閱讀文章或查看文獻時，常因為周遭瑣事中斷閱讀，回來時又要花時間尋找剛剛看到的段落和內容。所以我們做了視界回復系統：利用筆電相機偵測視線軌跡，超出安全範圍就判定為視線中斷，記錄下當時的焦點位置是在文字還是圖片上，並把它標成高光；等下次偵測到使用者回來時，再把高光顯示出來。",
+        "en": "Introduction. When we read an article or a paper, small distractions around us often interrupt our reading, and when we come back we waste time looking for the paragraph we were on. So we built Vision Restore: it uses the laptop camera to track where you are looking. When your gaze leaves the safe range, it counts as an interruption, records whether your focus was on text or an image, and marks that spot as a highlight. The next time it detects that you have come back, it shows you the highlight.",
+        "ja": "はじめに。文章や文献を読んでいるとき、周りの用事で読むのが中断され、戻ってきたときにさっきの段落を探すのに時間がかかることがよくあります。そこで私たちは「視界回復」システムを作りました。ノートパソコンのカメラで視線の動きを検出し、安全範囲の外に出たら視線の中断と判断して、そのときの注目位置が文字か画像かを記録し、ハイライトとして保存します。次に戻ってきたことを検出すると、そのハイライトを表示します。",
+        "id": "Pendahuluan. Saat membaca artikel atau jurnal, kita sering terganggu oleh hal-hal kecil di sekitar, lalu saat kembali harus membuang waktu mencari paragraf yang tadi dibaca. Karena itu kami membuat sistem Pemulihan Pandangan: kamera laptop mendeteksi arah pandangan. Jika pandangan keluar dari batas aman, sistem menganggapnya sebagai gangguan, mencatat apakah fokus sedang berada pada teks atau gambar, lalu menandainya sebagai sorotan. Saat pengguna terdeteksi kembali, sorotan itu ditampilkan."
       },
       "audio": {}
     },
     {
-      "id": "s2",
-      "x": 0.0504,
-      "y": 0.3361,
-      "w": 0.8992,
-      "h": 0.1045,
+      "id": "purpose",
+      "x": 0.47,
+      "y": 0.28,
+      "w": 0.4,
+      "h": 0.14,
       "text": {
-        "zh-TW": "系統架構。瀏覽器外掛透過 WebGazer 估計視線位置，搭配臉部姿勢與睜眼程度判斷是否離開。離開時記錄最後的注視點，回來時以圓形高光標示對應的文字。",
-        "en": "System design. A browser extension estimates gaze with WebGazer and uses head pose and eye openness to tell when the reader looks away. It saves the last fixation and shows a circular highlight on that text when the reader returns.",
-        "ja": "システム構成。ブラウザ拡張機能が WebGazer で視線を推定し、顔の向きと目の開き具合から離脱を判断します。離れたときの最後の注視点を記録し、戻ったときに円形のハイライトで該当する文字を示します。",
-        "id": "Rancangan sistem. Ekstensi browser memperkirakan arah pandangan dengan WebGazer, lalu memakai posisi kepala dan bukaan mata untuk mendeteksi saat pembaca berpaling. Titik fokus terakhir disimpan, lalu ditandai dengan sorotan bulat saat pembaca kembali."
+        "zh-TW": "目的。驗證在正常使用、以及合理範圍內的坐姿下，不管使用者坐得近或遠，程式都能準確偵測視線，而且高光都確實落在使用者離開前讀到的地方。",
+        "en": "Purpose. To verify that under normal use and reasonable sitting postures, whether users sit close or far, the program accurately detects their gaze, and the highlight lands exactly where they were reading before they looked away.",
+        "ja": "目的。通常の使用と無理のない座り方の範囲で、利用者が近くに座っても遠くに座っても、プログラムが視線を正確に検出し、ハイライトが離れる前に読んでいた場所にきちんと表示されることを検証します。",
+        "id": "Tujuan. Membuktikan bahwa dalam penggunaan normal dan posisi duduk yang wajar, baik pengguna duduk dekat maupun jauh, program dapat mendeteksi pandangan dengan akurat, dan sorotan benar-benar muncul di bagian yang dibaca sebelum pengguna berpaling."
       },
       "audio": {}
     },
     {
-      "id": "s3",
-      "x": 0.0504,
-      "y": 0.4667,
-      "w": 0.8992,
-      "h": 0.1045,
+      "id": "results",
+      "x": 0.02,
+      "y": 0.28,
+      "w": 0.22,
+      "h": 0.19,
       "text": {
-        "zh-TW": "實驗設計。自變項為觀看距離與眼睛狀態。畫面切成十二個區塊，每區隨機觸發四次中斷，受試者點選剛才注視的位置，再與高光中心比較偏移距離。",
-        "en": "Experiment. The independent variables are viewing distance and eye condition. The screen is split into twelve blocks, each interrupted four times at random. Participants click where they were looking, and we measure the distance to the highlight center.",
-        "ja": "実験デザイン。独立変数は視聴距離と目の状態です。画面を十二のブロックに分け、各ブロックでランダムに四回中断します。参加者は直前に見ていた場所をクリックし、ハイライトの中心とのずれを測ります。",
-        "id": "Desain eksperimen. Variabel bebasnya adalah jarak pandang dan kondisi mata. Layar dibagi menjadi dua belas blok, dan setiap blok diinterupsi empat kali secara acak. Peserta mengklik tempat yang tadi dilihat, lalu jaraknya dibandingkan dengan pusat sorotan."
+        "zh-TW": "成果。我們完成了三項功能：九點校準、視線中斷偵測，以及高光還原。",
+        "en": "Results. We built three features: nine-point calibration, gaze-interruption detection, and highlight restore.",
+        "ja": "成果。9点キャリブレーション、視線中断の検出、ハイライト復元の3つの機能を完成させました。",
+        "id": "Hasil. Kami menyelesaikan tiga fitur: kalibrasi sembilan titik, deteksi gangguan pandangan, dan pemulihan sorotan."
       },
       "audio": {}
     },
     {
-      "id": "s4",
-      "x": 0.0504,
-      "y": 0.5974,
-      "w": 0.8992,
-      "h": 0.1045,
+      "id": "conclusion",
+      "x": 0.25,
+      "y": 0.28,
+      "w": 0.21,
+      "h": 0.25,
       "text": {
-        "zh-TW": "主要結果。近距離時高光偏移最小；距離越遠、眼睛越小，誤差越大。以個人校準誤差作為門檻，可以公平比較不同裝置與條件下的準確率。",
-        "en": "Results. The highlight is most accurate at close range; error grows with distance and smaller eyes. Using each person's calibration error as the threshold lets us compare accuracy fairly across devices and conditions.",
-        "ja": "主な結果。近距離ではハイライトのずれが最も小さく、距離が遠いほど、目が小さいほど誤差が大きくなります。各自のキャリブレーション誤差を基準にすると、異なる機器や条件でも公平に正確さを比べられます。",
-        "id": "Hasil utama. Sorotan paling akurat pada jarak dekat; kesalahan makin besar saat jarak makin jauh dan mata makin kecil. Dengan memakai kesalahan kalibrasi tiap orang sebagai ambang, akurasi bisa dibandingkan secara adil antar perangkat dan kondisi."
+        "zh-TW": "結論。接下來要改善使用者介面、依照實驗結果優化程式，並擴充軟體的應用範圍。",
+        "en": "Conclusion. Next, we will improve the user interface, optimize the program based on our experiment results, and expand where the software can be used.",
+        "ja": "結論。今後はユーザーインターフェースを改善し、実験結果に基づいてプログラムを最適化し、ソフトウェアの応用範囲を広げていきます。",
+        "id": "Kesimpulan. Selanjutnya kami akan memperbaiki antarmuka pengguna, mengoptimalkan program berdasarkan hasil eksperimen, dan memperluas penggunaan perangkat lunak ini."
+      },
+      "audio": {}
+    },
+    {
+      "id": "subjects",
+      "x": 0.01,
+      "y": 0.57,
+      "w": 0.98,
+      "h": 0.15,
+      "text": {
+        "zh-TW": "方法，受測者與變因。受測者是 18 位視力正常的大學生，採受試者內設計，每個人都要完成所有狀態。自變項是觀看距離，50、70、100 公分，乘上眼睛狀態，大眼、小眼和戴放大片，共九種狀態。依變項是高光位置的正確率。控制變項包括同一台筆電與鏡頭、固定照明、難度相近的文章、固定的干擾方式、每輪相同的九點校準，以及固定的程式參數。",
+        "en": "Method: participants and variables. Eighteen university students with normal vision took part in a within-subjects design, so everyone completed every condition. The independent variables were viewing distance, 50, 70 or 100 centimeters, and eye state: wide eyes, narrow eyes, or magnifying lenses, nine conditions in total. The dependent variable was how accurately the highlight was placed. We kept the same laptop and camera, fixed lighting, articles of similar difficulty, the same kind of distraction, the same nine-point calibration each round, and fixed program settings.",
+        "ja": "方法：被験者と変数。被験者は視力正常の大学生18人で、被験者内計画のため全員がすべての条件を行いました。独立変数は視聴距離（50・70・100センチ）と目の状態（大きい目・細い目・拡大レンズ）で、合計9条件です。従属変数はハイライト位置の正確率です。同じノートパソコンとカメラ、一定の照明、難易度の近い文章、同じ中断方法、毎回同じ9点キャリブレーション、固定したプログラム設定を統制しました。",
+        "id": "Metode: peserta dan variabel. Pesertanya 18 mahasiswa dengan penglihatan normal, memakai desain dalam-subjek sehingga setiap orang menjalani semua kondisi. Variabel bebasnya adalah jarak pandang, 50, 70, atau 100 sentimeter, dan kondisi mata: mata besar, mata kecil, atau lensa pembesar, total sembilan kondisi. Variabel terikatnya adalah ketepatan posisi sorotan. Variabel kontrolnya: laptop dan kamera yang sama, pencahayaan tetap, artikel dengan tingkat kesulitan serupa, cara gangguan yang sama, kalibrasi sembilan titik yang sama setiap putaran, dan pengaturan program yang tetap."
+      },
+      "audio": {}
+    },
+    {
+      "id": "procedure",
+      "x": 0.01,
+      "y": 0.72,
+      "w": 0.98,
+      "h": 0.125,
+      "text": {
+        "zh-TW": "設備與流程。設備是筆電內建的網路攝影機、我們自己開發的瀏覽器擴充功能「視線中斷偵測與焦點還原系統」，開啟記錄模式，還有一把捲尺。整個流程大約二十分鐘：先練習三分鐘，再依組別進行三輪，每輪約八分鐘。每輪先就位，做九點校準和準確度測試，接著閱讀一段時間；程式隨機進入某個區域後，詢問受測者正在看的位置，和高光出現的中心位置比對，記錄偏移程度。螢幕分成的十二個區塊都收集完資料後，匯出 Excel。",
+        "en": "Equipment and procedure. We used the laptop's built-in webcam, our own browser extension for gaze-interruption detection and focus restore with logging turned on, and a tape measure. The whole session takes about twenty minutes: three minutes of practice, then three rounds by group, about eight minutes each. In each round, the participant sits in position, does nine-point calibration and an accuracy test, then reads for a while. When the program randomly enters a region, we ask where the participant was looking, compare it with the center of the highlight, and record the offset. After all twelve screen regions have data, we export everything to Excel.",
+        "ja": "設備と手順。ノートパソコン内蔵のウェブカメラ、自作のブラウザ拡張機能「視線中断検出とフォーカス復元システム」（記録モードを有効化）、メジャーを使いました。全体で約20分です。まず3分間練習し、グループごとに3ラウンド、各約8分行います。各ラウンドでは所定の位置に座り、9点キャリブレーションと精度テストをしてから、しばらく文章を読みます。プログラムがランダムな領域に入ったら、被験者が見ていた位置を尋ね、ハイライトの中心位置と比べてずれを記録します。画面の12区画すべてのデータが集まったら、Excelに書き出します。",
+        "id": "Peralatan dan prosedur. Kami memakai webcam bawaan laptop, ekstensi browser buatan sendiri untuk deteksi gangguan pandangan dan pemulihan fokus dengan mode pencatatan aktif, serta meteran. Seluruh sesi sekitar dua puluh menit: latihan tiga menit, lalu tiga putaran sesuai kelompok, masing-masing sekitar delapan menit. Di setiap putaran, peserta duduk di posisinya, melakukan kalibrasi sembilan titik dan uji akurasi, lalu membaca beberapa saat. Ketika program masuk ke area acak, kami menanyakan di mana peserta sedang melihat, membandingkannya dengan pusat sorotan, dan mencatat selisihnya. Setelah kedua belas area layar terkumpul datanya, semuanya diekspor ke Excel."
+      },
+      "audio": {}
+    },
+    {
+      "id": "analysis",
+      "x": 0.01,
+      "y": 0.845,
+      "w": 0.98,
+      "h": 0.12,
+      "text": {
+        "zh-TW": "分析方法。看高光中心位置和受測者回答的位置之間的距離，是否小於或等於校準後提供的偏移距離；如果有，就算準確，否則就算不準確。",
+        "en": "Analysis. We check whether the distance between the highlight center and the position the participant reported is no larger than the offset distance given after calibration. If it is, the trial counts as accurate; otherwise it counts as inaccurate.",
+        "ja": "分析方法。ハイライトの中心と被験者が答えた位置との距離が、キャリブレーション後に示されたずれの距離以下かどうかを調べます。以下であれば正確、そうでなければ不正確とします。",
+        "id": "Analisis. Kami memeriksa apakah jarak antara pusat sorotan dan posisi yang disebutkan peserta tidak lebih besar dari jarak selisih yang diberikan setelah kalibrasi. Jika ya, dianggap akurat; jika tidak, dianggap tidak akurat."
       },
       "audio": {}
     }
