@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createCharacter, FACE_VIEWER } from './characters.js';
 import { line, voiceAudio } from './config.js';
-import { say, stopSpeech } from './speech.js';
+import { say, stopSpeech, playClip, stopClip } from './speech.js';
 import { sfx } from './sfx.js';
 
 const GAP = 0.3;                 // 小人之間的距離
@@ -54,7 +54,7 @@ export function playIntro({ config, lang, t, box, maxDpr = 2, frameSec = 0 }) {
     const n = defs.length, gap = GAP;
     // 一打開就先播一聲組員的「哎嘿」，填掉開場前面的空白
     if (config.introSound) {
-      try { const a = new Audio(config.introSound); introAudio = a; a.play().catch(() => {}); } catch (_) {}
+      playClip(config.introSound); introAudio = true;
     }
     await wait(0.5);
     for (let i = 0; i < n && !skipped; i++) {
@@ -95,7 +95,7 @@ export function playIntro({ config, lang, t, box, maxDpr = 2, frameSec = 0 }) {
     done,
     skip() { skipped = true; stopSpeech(); finish(); },
     dispose() {
-      alive = false; stopSpeech(); if (introAudio) introAudio.pause();
+      alive = false; stopSpeech(); if (introAudio) stopClip();
       renderer.setAnimationLoop(null);
       removeEventListener('resize', resize);
       chars.forEach((c) => c.dispose());

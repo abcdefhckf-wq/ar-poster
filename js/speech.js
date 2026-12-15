@@ -10,16 +10,37 @@ if (typeof speechSynthesis !== 'undefined') {
   speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', loadVoices);
 }
 
-/** iPhone／iPad 必須在使用者點按當下先發出一次聲音，之後才能自動朗讀 */
-export function unlockAudio() {
-  if (unlocked) return;
-  unlocked = true;
-  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (_) { /* ignore */ }
-  try {
-    const a = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=');
-    a.play().catch(() => {});
-  } catch (_) { /* ignore */ }
+/* iPhone／iPad（Safari）只允許「被使用者點按解鎖過」的播放器自動播放。
+ * 所以只用兩個共用的播放器（台詞一個、音效一個），每次點按都先解鎖，之後換音檔重複使用；
+ * 每句都開新的播放器會被 iOS 擋掉，以前就是因此退回 AI 語音。 */
+const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+const players = {};
+function player(name) {
+  if (!players[name] && typeof Audio !== 'undefined') {
+    const a = new Audio(); a.preload = 'auto'; a.setAttribute('playsinline', ''); players[name] = a;
+  }
+  return players[name];
 }
+
+/** 在使用者點按的當下呼叫：解鎖語音合成和兩個播放器（可以重複呼叫） */
+export function unlockAudio() {
+  if (!unlocked) {
+    unlocked = true;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (_) { /* ignore */ }
+  }
+  for (const name of ['voice', 'fx']) {
+    const a = player(name);
+    if (!a || !a.paused) continue;                    // 正在播的不要打斷
+    try { a.src = SILENT; a.play().catch(() => {}); } catch (_) { /* ignore */ }
+  }
+}
+
+/** 播一個短音效（例如開場的「哎嘿」），不影響台詞 */
+export function playClip(url) {
+  const a = player('fx'); if (!a || !url) return;
+  try { a.pause(); a.src = url; a.currentTime = 0; a.play().catch(() => {}); } catch (_) { /* ignore */ }
+}
+export function stopClip() { const a = players.fx; if (a) try { a.pause(); } catch (_) { /* ignore */ } }
 
 /** 依語言設定挑選聲音：先找指定名稱，再找同語言，最後找同語系 */
 export function pickVoice(tts) {
@@ -59,11 +80,15 @@ export function say(text, opt = {}) {
     const guard = setTimeout(finish, Math.min(60000, est * 1.8));
 
     if (opt.audio) {
-      const a = new Audio(opt.audio);
+      // 有錄音就只播錄音：播不出來也不改用 AI 語音，字幕照樣停留一段時間
+      const a = player('voice');
+      const quiet = () => { clearTimeout(guard); setTimeout(finish, Math.min(8000, est * 0.6)); };
+      if (!a) { quiet(); return; }
       current = { token, stop: () => { a.pause(); clearTimeout(guard); finish(); } };
-      a.onended = () => { clearTimeout(guard); finish(); };
-      a.onerror = () => { clearTimeout(guard); speakTTS(); };   // 錄音讀不到就改用 TTS
-      a.play().then(() => opt.onStart && opt.onStart()).catch(() => { clearTimeout(guard); speakTTS(); });
+      a.onended = () => { if (current && current.token === token) { clearTimeout(guard); finish(); } };
+      a.onerror = () => { if (current && current.token === token) quiet(); };
+      try { a.pause(); a.src = opt.audio; a.currentTime = 0; } catch (_) { /* ignore */ }
+      a.play().then(() => opt.onStart && opt.onStart()).catch(() => { if (current && current.token === token) quiet(); });
       return;
     }
     speakTTS();
