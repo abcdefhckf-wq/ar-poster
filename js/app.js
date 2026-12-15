@@ -10,7 +10,7 @@ import { playIntro } from './intro.js';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const PREVIEW = params.has('preview');
-const BUILD = 15;                               // 程式版本：改了 js/css 就加 1，並同步 poster.config.json 的 build
+const BUILD = 16;                               // 程式版本：改了 js/css 就加 1，並同步 poster.config.json 的 build
 const FRAME_W = 0.72, FRAME_H = 0.6;           // 框框最多占螢幕寬 72%、高 60%
 
 const S = {

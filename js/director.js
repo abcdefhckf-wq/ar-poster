@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { createCharacter, textSprite, FACE_VIEWER, FACE_POSTER, BUILTIN_STYLES } from './characters.js';
 import { DISTRACTIONS } from './distractions.js';
-import { pickRegions, toStage, pick, rand, line } from './config.js';
+import { pickRegions, toStage, pick, rand, line, voiceAudio } from './config.js';
 import { say, stopSpeech } from './speech.js';
 import { sfx } from './sfx.js';
 
@@ -97,7 +97,7 @@ export class Director {
   async speak(key, extra = {}) {
     const tok = this.token, c = this.config;
     const text = extra.text != null ? extra.text : line(c, key, this.lang);
-    const audio = extra.audio != null ? extra.audio : ((c.lineAudio[key] || {})[this.lang] || '');
+    const audio = extra.audio != null ? extra.audio : voiceAudio(c, this.char && this.char.def, this.lang, 'lines', key);
     if (!text && !audio) return;
     this.ui.subtitle(text, extra.who || 'char');
     this.char && this.char.talk(true);
@@ -254,7 +254,7 @@ export class Director {
     for (const r of order) {
       if (this._skip) break;
       const text = (r.text && r.text[this.lang]) || '';
-      const audio = (r.audio && r.audio[this.lang]) || '';
+      const audio = voiceAudio(c, this.char && this.char.def, this.lang, 'regions', r.id, r);
       if (!text && !audio) continue;
       const x = this._standX(r);
       ch.face(FACE_POSTER);

@@ -1,5 +1,5 @@
 {
-  "version": 18,
+  "version": 19,
   "title": {
     "zh-TW": "視界回復",
     "en": "Vision Restore",
@@ -274,13 +274,15 @@
       "id": "me",
       "type": "builtin",
       "style": "me",
-      "enabled": true
+      "enabled": true,
+      "voice": "blonde"
     },
     {
       "id": "meq",
       "type": "builtin",
       "style": "meq",
-      "enabled": false
+      "enabled": false,
+      "voice": "blonde"
     },
     {
       "id": "me3d",
@@ -291,25 +293,29 @@
       "rotationY": 0,
       "clips": {},
       "enabled": true,
-      "limbs": true
+      "limbs": true,
+      "voice": "blonde"
     },
     {
       "id": "meprop",
       "type": "builtin",
       "style": "meprop",
-      "enabled": true
+      "enabled": true,
+      "voice": "blonde"
     },
     {
       "id": "mate",
       "type": "builtin",
       "style": "mate",
-      "enabled": true
+      "enabled": true,
+      "voice": "mate"
     },
     {
       "id": "meclose",
       "type": "builtin",
       "style": "meclose",
-      "enabled": true
+      "enabled": true,
+      "voice": "blonde"
     }
   ],
   "distractions": [
@@ -329,5 +335,50 @@
     "radius": 0.07,
     "coarseRadius": 0.14
   },
-  "build": 15
+  "build": 16,
+  "voices": {
+    "mate": {
+      "zh-TW": {
+        "regions": {
+          "intro": "assets/audio/zh-intro.mp3",
+          "purpose": "assets/audio/zh-purpose.mp3",
+          "results": "assets/audio/zh-results.mp3",
+          "conclusion": "assets/audio/zh-conclusion.mp3",
+          "subjects": "assets/audio/zh-subjects.mp3",
+          "procedure": "assets/audio/zh-procedure.mp3",
+          "analysis": "assets/audio/zh-analysis.mp3"
+        },
+        "lines": {
+          "intro": "assets/audio/zh-line-intro.mp3",
+          "distracted": "assets/audio/zh-line-distracted.mp3",
+          "back": "assets/audio/zh-line-back.mp3",
+          "highlight": "assets/audio/zh-line-highlight.mp3",
+          "readAll": "assets/audio/zh-line-readAll.mp3",
+          "end": "assets/audio/zh-line-end.mp3",
+          "greet": "assets/audio/zh-line-greet.mp3"
+        }
+      }
+    },
+    "blonde": {
+      "zh-TW": {
+        "regions": {
+          "intro": "assets/audio/zh-blonde-intro.mp3",
+          "purpose": "assets/audio/zh-blonde-purpose.mp3",
+          "results": "assets/audio/zh-blonde-results.mp3",
+          "conclusion": "assets/audio/zh-blonde-conclusion.mp3",
+          "subjects": "assets/audio/zh-blonde-subjects.mp3",
+          "procedure": "assets/audio/zh-blonde-procedure.mp3",
+          "analysis": "assets/audio/zh-blonde-analysis.mp3"
+        },
+        "lines": {
+          "intro": "assets/audio/zh-blonde-line-intro.mp3",
+          "distracted": "assets/audio/zh-blonde-line-distracted.mp3",
+          "back": "assets/audio/zh-blonde-line-back.mp3",
+          "highlight": "assets/audio/zh-blonde-line-highlight.mp3",
+          "readAll": "assets/audio/zh-blonde-line-readAll.mp3",
+          "end": "assets/audio/zh-blonde-line-end.mp3"
+        }
+      }
+    }
+  }
 }

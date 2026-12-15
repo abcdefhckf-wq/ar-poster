@@ -50,3 +50,15 @@ export function toStage(c, nx, ny) {
 export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 export const rand = (a, b) => a + Math.random() * (b - a);
 export const line = (c, key, lang) => (c.lines[key] && (c.lines[key][lang] || c.lines[key]['zh-TW'])) || '';
+
+/** 小人用自己的聲音：角色設定 voice → config.voices[voice][lang].lines / .regions。
+ *  角色有指定聲音但缺這句時回傳 ''（改用語音合成，不借用別人的錄音）；沒指定聲音才用共用的錄音。 */
+export function voiceAudio(c, def, lang, kind, id, region) {
+  const v = def && def.voice;
+  if (v) {
+    const set = c.voices && c.voices[v] && c.voices[v][lang];
+    return (set && set[kind] && set[kind][id]) || '';
+  }
+  if (kind === 'lines') return ((c.lineAudio || {})[id] || {})[lang] || '';
+  return (region && region.audio && region.audio[lang]) || '';
+}
