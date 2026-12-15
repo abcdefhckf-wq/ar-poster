@@ -69,8 +69,16 @@ async function loadFromSite() {
 }
 async function init() {
   let cfg = null, fromDraft = false;
+  const site = await loadFromSite();
   try { const d = localStorage.getItem('arposter.draft'); if (d) { cfg = JSON.parse(d); fromDraft = true; } } catch (_) {}
-  if (!cfg) cfg = await loadFromSite();
+  // 網站上的設定比草稿新（例如直接在 GitHub 改過），就捨棄舊草稿
+  if (fromDraft && (+cfg.version || 0) < (+site.version || 0)) {
+    cfg = null; fromDraft = false;
+    try { localStorage.removeItem('arposter.draft'); } catch (_) {}
+    await DB.clear().catch(() => {});
+    setTimeout(() => toast('網站上的設定比較新，已改用網站版本'), 500);
+  }
+  if (!cfg) cfg = site;
   if (fromDraft) {
     const stored = await DB.all().catch(() => new Map());
     for (const [k, v] of stored) { assets.set(k, v); urls.set(k, URL.createObjectURL(v)); }
@@ -452,7 +460,7 @@ $('exportBtn').addEventListener('click', async () => {
   try {
     const zip = new window.JSZip();
     const clean = JSON.parse(JSON.stringify(C));
-    clean.version = (C.version || 1);
+    clean.version = C.version = (+C.version || 1) + 1; changed();
     zip.file('poster.config.json', JSON.stringify(clean, null, 2));
     const missing = [];
     for (const p of collectPaths(clean)) {
