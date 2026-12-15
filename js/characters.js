@@ -424,9 +424,19 @@ class GltfCharacter extends CharacterBase {
     const h = Math.max(1e-6, box.max.y - box.min.y);
     const k = (height / h) * (def.scale || 1);
     model.scale.setScalar(k);
-    model.position.y = -box.min.y * k;
     model.rotation.y = def.rotationY || 0;
-    this.root.add(model);
+    // body：整個模型的樞紐（只有頭的模型放在頭的中心，方便轉頭、歪頭、飄）
+    this.body = new THREE.Group(); this.root.add(this.body);
+    this.headOnly = !!def.headOnly;
+    if (this.headOnly) {
+      const c = box.getCenter(new THREE.Vector3());
+      model.position.set(-c.x * k, -c.y * k, -c.z * k);
+      this.baseY = h * k * 0.5;
+      model.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => { m.side = THREE.DoubleSide; }); });
+    } else {
+      model.position.y = -box.min.y * k; this.baseY = 0;
+    }
+    this.body.add(model);
     this.mixer = new THREE.AnimationMixer(model);
     this.clips = {};
     const names = Object.assign({ idle: 'idle', walk: 'walk', talk: 'talk', wave: 'wave', point: 'point', hop: 'jump' }, def.clips || {});
@@ -448,10 +458,11 @@ class GltfCharacter extends CharacterBase {
     if (this.active) this.active.fadeOut(0.25);
     this.active = a;
   }
-  hop() { if (this.clips.hop) { this._play('hop'); this._hopUntil = this.t + 0.8; } }
+  hop() { if (this.clips.hop) { this._play('hop'); this._hopUntil = this.t + 0.8; } else this._hopT = 0; }
   update(dt) {
     this.t += dt;
     this._updateMove(dt);
+    if (this.headOnly || !Object.keys(this.clips).length) this._procedural(dt);
     let key = this.walking ? 'walk' : (this.talking && this.clips.talk ? 'talk' : (this.pose === 'wave' || this.pose === 'cheer' ? 'wave' : this.pose === 'point' ? 'point' : 'idle'));
     if (this._hopUntil && this.t < this._hopUntil) key = 'hop';
     this._play(key);
@@ -464,6 +475,23 @@ class GltfCharacter extends CharacterBase {
     }
   }
 }
+
+/** 沒有動畫的模型（例如 AI 掃描的大頭）：用程式做飄浮、轉頭、歪頭、跳、說話點頭 */
+GltfCharacter.prototype._procedural = function (dt) {
+  const t = this.t, b = this.body, H = this.height;
+  let y = this.baseY;
+  if (this.headOnly) y += H * (0.28 + Math.sin(t * 2.2) * 0.03);
+  if (this.walking) y += Math.abs(Math.sin(t * 9)) * H * 0.04;
+  if (this._hopT != null) { this._hopT += dt; const k = this._hopT / 0.45; if (k < 1) y += Math.sin(k * Math.PI) * H * 0.35; else this._hopT = null; }
+  if (this.talking) y += Math.abs(Math.sin(t * 14)) * H * 0.015;
+  b.position.y = y;
+  const la = this._lookAngles(y);
+  const tilt = { point: 0.3, think: -0.28, shrug: 0.22, cheer: Math.sin(t * 8) * 0.18, wave: Math.sin(t * 6) * 0.22 }[this.pose] || 0;
+  const nod = this.talking ? Math.sin(t * 7) * 0.06 : 0;
+  b.rotation.y = damp(b.rotation.y, la.yaw * 0.85, 7, dt);
+  b.rotation.x = damp(b.rotation.x, la.pitch * 0.8 + nod + (this.walking ? 0.2 : 0), 7, dt);
+  b.rotation.z = damp(b.rotation.z, tilt, 7, dt);
+};
 
 /** 依設定建立小人；GLB 載入失敗時改用內建造型 */
 export async function createCharacter(def, height = 0.3) {

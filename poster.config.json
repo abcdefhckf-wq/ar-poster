@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "title": {
     "zh-TW": "視線中斷偵測與焦點還原",
     "en": "Gaze Interruption & Focus Restore",
@@ -197,6 +197,17 @@
       "type": "builtin",
       "style": "meq",
       "enabled": false
+    },
+    {
+      "id": "me3d",
+      "type": "gltf",
+      "name": "3D 掃描大頭",
+      "url": "assets/models/me-3d.glb",
+      "scale": 0.75,
+      "rotationY": 0,
+      "headOnly": true,
+      "clips": {},
+      "enabled": true
     }
   ],
   "distractions": [
