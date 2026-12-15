@@ -166,25 +166,25 @@
       "id": "cat",
       "type": "builtin",
       "style": "cat",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "dragon",
       "type": "builtin",
       "style": "dragon",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "curly",
       "type": "builtin",
       "style": "curly",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "cow",
       "type": "builtin",
       "style": "cow",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "me",
