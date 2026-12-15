@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#14213D">
 <title>AR 互動海報</title>
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=15">
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three/three.module.min.js",
   "three/addons/": "./vendor/three/addons/",
-  "./js/admin.js": "./js/admin.js?v=14",
-  "./js/app.js": "./js/app.js?v=14",
-  "./js/characters.js": "./js/characters.js?v=14",
-  "./js/config.js": "./js/config.js?v=14",
-  "./js/director.js": "./js/director.js?v=14",
-  "./js/distractions.js": "./js/distractions.js?v=14",
-  "./js/sfx.js": "./js/sfx.js?v=14",
-  "./js/speech.js": "./js/speech.js?v=14",
-  "./js/ui-text.js": "./js/ui-text.js?v=14"
+  "./js/admin.js": "./js/admin.js?v=15",
+  "./js/app.js": "./js/app.js?v=15",
+  "./js/characters.js": "./js/characters.js?v=15",
+  "./js/config.js": "./js/config.js?v=15",
+  "./js/director.js": "./js/director.js?v=15",
+  "./js/distractions.js": "./js/distractions.js?v=15",
+  "./js/intro.js": "./js/intro.js?v=15",
+  "./js/sfx.js": "./js/sfx.js?v=15",
+  "./js/speech.js": "./js/speech.js?v=15",
+  "./js/ui-text.js": "./js/ui-text.js?v=15"
 } }
 </script>
 </head>
@@ -51,8 +52,19 @@
       <button id="replayBtn" class="btn primary" hidden>再看一次</button>
     </div>
     <div id="loading" class="loading" hidden><div class="spinner"></div><span id="loadingText">載入中…</span></div>
+    <div id="introScreen" class="intro" hidden>
+      <div class="intro-card">
+        <h2 id="introTitle"></h2>
+        <ol id="introList"></ol>
+      </div>
+      <div id="introStage" class="intro-stage"></div>
+      <div class="intro-foot">
+        <p id="introState" class="intro-hint"></p>
+        <button id="introEnter" class="btn primary big" disabled>進入 AR</button>
+      </div>
+    </div>
   </section>
 
-  <script type="module" src="js/app.js?v=14"></script>
+  <script type="module" src="js/app.js?v=15"></script>
 </body>
 </html>

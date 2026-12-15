@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 16,
   "title": {
     "zh-TW": "視界回復",
     "en": "Vision Restore",
@@ -100,6 +100,12 @@
       "en": "All done. Thanks for staying!",
       "ja": "おしまい。最後まで見てくれてありがとう！",
       "id": "Selesai. Terima kasih sudah menonton!"
+    },
+    "greet": {
+      "zh-TW": "大家好！我們是今天的導覽小幫手，一起來看海報吧！",
+      "en": "Hi everyone! We're your guides today. Let's look at the poster together!",
+      "ja": "みんな、こんにちは！今日の案内役だよ。一緒にポスターを見よう！",
+      "id": "Halo semuanya! Kami pemandumu hari ini. Ayo lihat posternya bersama!"
     }
   },
   "lineAudio": {},
@@ -287,5 +293,5 @@
     "radius": 0.07,
     "coarseRadius": 0.14
   },
-  "build": 14
+  "build": 15
 }

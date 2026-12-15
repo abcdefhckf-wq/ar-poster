@@ -5,11 +5,12 @@ import { tr } from './ui-text.js';
 import { unlockAudio, stopSpeech } from './speech.js';
 import { initSfx } from './sfx.js';
 import { Director } from './director.js';
+import { playIntro } from './intro.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const PREVIEW = params.has('preview');
-const BUILD = 14;                               // 程式版本：改了 js/css 就加 1，並同步 poster.config.json 的 build
+const BUILD = 15;                               // 程式版本：改了 js/css 就加 1，並同步 poster.config.json 的 build
 const FRAME_W = 0.72, FRAME_H = 0.6;           // 框框最多占螢幕寬 72%、高 60%
 
 const S = {
@@ -145,6 +146,7 @@ function stickToScreen() {
 
 /* ─────────── 追蹤事件 ─────────── */
 function onFound() {
+  if (S.introActive) { S.tracking = true; return; }        // 開場畫面還在：等使用者進入 AR 再開始
   S.tracking = true; S.everFound = true;
   $('frame').classList.add('found');
   if (S.mode === 'scanning' || S.mode === 'lock' || S.mode === 'tracked') {
@@ -159,6 +161,7 @@ function onFound() {
 }
 function onLost() {
   S.tracking = false; S.lostAt = performance.now();
+  if (S.introActive) return;
   $('frame').classList.remove('found');
   if (S.mode === 'tracked' && S.hasWorld) {
     stickToScreen();
@@ -210,8 +213,23 @@ async function startAR() {
   $('langScreen').hidden = true; $('arScreen').hidden = false;
   layoutFrame();
   $('frame').classList.add('pulse');
-  loading(true, t('loading'));
   S.stage = new THREE.Group(); S.stage.name = 'stage';
+  // 開場：簡介網站＋所有小人打招呼；鏡頭同時在背景載入，載好後等使用者點「進入 AR」
+  let intro = null, enterP = null;
+  if (!PREVIEW) {
+    S.introActive = true;
+    $('introTitle').textContent = t('introTitle');
+    $('introList').innerHTML = '';
+    ['intro1', 'intro2', 'intro3', 'intro4'].forEach((k, i) => {
+      const li = document.createElement('li'); li.textContent = t(k); $('introList').appendChild(li);
+      setTimeout(() => li.classList.add('on'), 250 + i * 450);
+    });
+    $('introEnter').textContent = t('introEnter'); $('introEnter').disabled = true;
+    $('introState').textContent = t('loading'); $('introState').classList.remove('ready');
+    $('introScreen').classList.remove('out'); $('introScreen').hidden = false;
+    intro = playIntro({ config: S.config, lang: S.lang, t, box: $('introStage') });
+    enterP = new Promise((res) => { $('introEnter').onclick = () => { unlockAudio(); res(); }; });
+  } else loading(true, t('loading'));
   try {
     if (PREVIEW) {
       document.body.classList.add('preview');
@@ -233,10 +251,22 @@ async function startAR() {
   } catch (e) {
     console.error(e);
     loading(false);
+    if (intro) { intro.dispose(); $('introScreen').hidden = true; S.introActive = false; }
     setStatus(t('camError', { err: (e && (e.name || e.message)) || e }));
     return;
   }
   loading(false);
+  if (intro) {
+    // 載好了：提示使用者點按鈕進入 AR
+    $('introEnter').disabled = false;
+    $('introState').textContent = t('introHint'); $('introState').classList.add('ready');
+    await enterP;
+    intro.skip(); intro.dispose();
+    $('introScreen').classList.add('out');
+    setTimeout(() => { $('introScreen').hidden = true; }, 500);
+    S.introActive = false;
+    if (S.tracking) { S.tracking = false; onFound(); }       // 開場時就已經對到海報
+  }
   const clock = new THREE.Clock();
   const { renderer, scene, camera } = S.engine;
   renderer.setAnimationLoop(() => {

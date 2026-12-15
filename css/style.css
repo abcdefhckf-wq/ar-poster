@@ -53,3 +53,19 @@ h1 { font-size: 24px; line-height: 1.35; margin: 0 0 18px; }
 
 /* 後台預覽：沒有鏡頭，用淡色背景 */
 body.preview #arScreen { background: #3a4252; }
+
+/* 開場：簡介＋小人打招呼 */
+.intro { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: calc(20px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom)); background: radial-gradient(circle at 30% 15%, #2b3d68, var(--navy) 70%); transition: opacity .5s; }
+.intro.out { opacity: 0; pointer-events: none; }
+.intro-card { width: min(460px, 100%); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 18px; padding: 16px 18px; }
+.intro-card h2 { margin: 0 0 10px; font-size: 20px; }
+.intro-card ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; font-size: 15px; line-height: 1.5; }
+.intro-card li { opacity: 0; transform: translateY(6px); transition: opacity .4s, transform .4s; }
+.intro-card li.on { opacity: 1; transform: none; }
+.intro-stage { flex: 1; width: 100%; min-height: 200px; }
+.intro-foot { width: min(460px, 100%); display: grid; gap: 10px; justify-items: center; }
+.intro-hint { margin: 0; min-height: 22px; font-size: 15px; text-align: center; color: #c7d0e0; }
+.intro-hint.ready { color: #ffd166; font-weight: 700; animation: hintPulse 1.4s ease-in-out infinite; }
+@keyframes hintPulse { 50% { opacity: .55; } }
+#introEnter:not(:disabled) { animation: enterPulse 1.4s ease-in-out infinite; }
+@keyframes enterPulse { 50% { transform: scale(1.04); box-shadow: 0 0 0 8px rgba(252,163,17,.25); } }
