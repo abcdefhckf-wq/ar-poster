@@ -1,5 +1,5 @@
 {
-  "version": 16,
+  "version": 17,
   "title": {
     "zh-TW": "視界回復",
     "en": "Vision Restore",
@@ -108,7 +108,26 @@
       "id": "Halo semuanya! Kami pemandumu hari ini. Ayo lihat posternya bersama!"
     }
   },
-  "lineAudio": {},
+  "lineAudio": {
+    "intro": {
+      "zh-TW": "assets/audio/zh-line-intro.mp3"
+    },
+    "distracted": {
+      "zh-TW": "assets/audio/zh-line-distracted.mp3"
+    },
+    "back": {
+      "zh-TW": "assets/audio/zh-line-back.mp3"
+    },
+    "highlight": {
+      "zh-TW": "assets/audio/zh-line-highlight.mp3"
+    },
+    "readAll": {
+      "zh-TW": "assets/audio/zh-line-readAll.mp3"
+    },
+    "end": {
+      "zh-TW": "assets/audio/zh-line-end.mp3"
+    }
+  },
   "regions": [
     {
       "id": "intro",
@@ -122,7 +141,9 @@
         "ja": "はじめに。文章や文献を読んでいるとき、周りの用事で読むのが中断され、戻ってきたときにさっきの段落を探すのに時間がかかることがよくあります。そこで私たちは「視界回復」システムを作りました。ノートパソコンのカメラで視線の動きを検出し、安全範囲の外に出たら視線の中断と判断して、そのときの注目位置が文字か画像かを記録し、ハイライトとして保存します。次に戻ってきたことを検出すると、そのハイライトを表示します。",
         "id": "Pendahuluan. Saat membaca artikel atau jurnal, kita sering terganggu oleh hal-hal kecil di sekitar, lalu saat kembali harus membuang waktu mencari paragraf yang tadi dibaca. Karena itu kami membuat sistem Pemulihan Pandangan: kamera laptop mendeteksi arah pandangan. Jika pandangan keluar dari batas aman, sistem menganggapnya sebagai gangguan, mencatat apakah fokus sedang berada pada teks atau gambar, lalu menandainya sebagai sorotan. Saat pengguna terdeteksi kembali, sorotan itu ditampilkan."
       },
-      "audio": {}
+      "audio": {
+        "zh-TW": "assets/audio/zh-intro.mp3"
+      }
     },
     {
       "id": "purpose",
@@ -136,7 +157,9 @@
         "ja": "目的。通常の使用と無理のない座り方の範囲で、利用者が近くに座っても遠くに座っても、プログラムが視線を正確に検出し、ハイライトが離れる前に読んでいた場所にきちんと表示されることを検証します。",
         "id": "Tujuan. Membuktikan bahwa dalam penggunaan normal dan posisi duduk yang wajar, baik pengguna duduk dekat maupun jauh, program dapat mendeteksi pandangan dengan akurat, dan sorotan benar-benar muncul di bagian yang dibaca sebelum pengguna berpaling."
       },
-      "audio": {}
+      "audio": {
+        "zh-TW": "assets/audio/zh-purpose.mp3"
+      }
     },
     {
       "id": "results",
@@ -150,7 +173,9 @@
         "ja": "成果。9点キャリブレーション、視線中断の検出、ハイライト復元の3つの機能を完成させました。",
         "id": "Hasil. Kami menyelesaikan tiga fitur: kalibrasi sembilan titik, deteksi gangguan pandangan, dan pemulihan sorotan."
       },
-      "audio": {}
+      "audio": {
+        "zh-TW": "assets/audio/zh-results.mp3"
+      }
     },
     {
       "id": "conclusion",
@@ -164,7 +189,9 @@
         "ja": "結論。今後はユーザーインターフェースを改善し、実験結果に基づいてプログラムを最適化し、ソフトウェアの応用範囲を広げていきます。",
         "id": "Kesimpulan. Selanjutnya kami akan memperbaiki antarmuka pengguna, mengoptimalkan program berdasarkan hasil eksperimen, dan memperluas penggunaan perangkat lunak ini."
       },
-      "audio": {}
+      "audio": {
+        "zh-TW": "assets/audio/zh-conclusion.mp3"
+      }
     },
     {
       "id": "subjects",
@@ -178,7 +205,9 @@
         "ja": "方法：被験者と変数。被験者は視力正常の大学生18人で、被験者内計画のため全員がすべての条件を行いました。独立変数は視聴距離（50・70・100センチ）と目の状態（大きい目・細い目・拡大レンズ）で、合計9条件です。従属変数はハイライト位置の正確率です。同じノートパソコンとカメラ、一定の照明、難易度の近い文章、同じ中断方法、毎回同じ9点キャリブレーション、固定したプログラム設定を統制しました。",
         "id": "Metode: peserta dan variabel. Pesertanya 18 mahasiswa dengan penglihatan normal, memakai desain dalam-subjek sehingga setiap orang menjalani semua kondisi. Variabel bebasnya adalah jarak pandang, 50, 70, atau 100 sentimeter, dan kondisi mata: mata besar, mata kecil, atau lensa pembesar, total sembilan kondisi. Variabel terikatnya adalah ketepatan posisi sorotan. Variabel kontrolnya: laptop dan kamera yang sama, pencahayaan tetap, artikel dengan tingkat kesulitan serupa, cara gangguan yang sama, kalibrasi sembilan titik yang sama setiap putaran, dan pengaturan program yang tetap."
       },
-      "audio": {}
+      "audio": {
+        "zh-TW": "assets/audio/zh-subjects.mp3"
+      }
     },
     {
       "id": "procedure",
@@ -192,7 +221,9 @@
         "ja": "設備と手順。ノートパソコン内蔵のウェブカメラ、自作のブラウザ拡張機能「視線中断検出とフォーカス復元システム」（記録モードを有効化）、メジャーを使いました。全体で約20分です。まず3分間練習し、グループごとに3ラウンド、各約8分行います。各ラウンドでは所定の位置に座り、9点キャリブレーションと精度テストをしてから、しばらく文章を読みます。プログラムがランダムな領域に入ったら、被験者が見ていた位置を尋ね、ハイライトの中心位置と比べてずれを記録します。画面の12区画すべてのデータが集まったら、Excelに書き出します。",
         "id": "Peralatan dan prosedur. Kami memakai webcam bawaan laptop, ekstensi browser buatan sendiri untuk deteksi gangguan pandangan dan pemulihan fokus dengan mode pencatatan aktif, serta meteran. Seluruh sesi sekitar dua puluh menit: latihan tiga menit, lalu tiga putaran sesuai kelompok, masing-masing sekitar delapan menit. Di setiap putaran, peserta duduk di posisinya, melakukan kalibrasi sembilan titik dan uji akurasi, lalu membaca beberapa saat. Ketika program masuk ke area acak, kami menanyakan di mana peserta sedang melihat, membandingkannya dengan pusat sorotan, dan mencatat selisihnya. Setelah kedua belas area layar terkumpul datanya, semuanya diekspor ke Excel."
       },
-      "audio": {}
+      "audio": {
+        "zh-TW": "assets/audio/zh-procedure.mp3"
+      }
     },
     {
       "id": "analysis",
@@ -206,7 +237,9 @@
         "ja": "分析方法。ハイライトの中心と被験者が答えた位置との距離が、キャリブレーション後に示されたずれの距離以下かどうかを調べます。以下であれば正確、そうでなければ不正確とします。",
         "id": "Analisis. Kami memeriksa apakah jarak antara pusat sorotan dan posisi yang disebutkan peserta tidak lebih besar dari jarak selisih yang diberikan setelah kalibrasi. Jika ya, dianggap akurat; jika tidak, dianggap tidak akurat."
       },
-      "audio": {}
+      "audio": {
+        "zh-TW": "assets/audio/zh-analysis.mp3"
+      }
     }
   ],
   "characters": [
