@@ -76,3 +76,7 @@
 - [JSZip](https://stuk.github.io/jszip/)（MIT）、[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT）
 
 全部放在 `vendor/` 裡，不需要連到其他網站。
+
+## 給改程式的人
+
+`index.html` 和 `admin.html` 裡的程式檔都加了 `?v=數字`。改了 `js/` 或 `css/` 裡的檔案之後，記得把兩個頁面裡的數字一起加 1，手機才不會用到快取的舊程式。只改後台的內容設定（`poster.config.json`、`assets/`）則不用動。
