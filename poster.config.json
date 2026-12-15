@@ -1,5 +1,5 @@
 {
-  "version": 21,
+  "version": 22,
   "title": {
     "zh-TW": "視界回復",
     "en": "Vision Restore",
@@ -335,7 +335,7 @@
     "radius": 0.07,
     "coarseRadius": 0.14
   },
-  "build": 18,
+  "build": 19,
   "voices": {
     "mate": {
       "zh-TW": {
@@ -380,5 +380,6 @@
         }
       }
     }
-  }
+  },
+  "introSound": "assets/audio/intro-hey.mp3"
 }

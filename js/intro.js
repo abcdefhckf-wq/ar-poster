@@ -12,7 +12,7 @@ const GAP = 0.3;                 // 小人之間的距離
  * @returns {{ done: Promise<void>, skip(): void, dispose(): void }}
  */
 export function playIntro({ config, lang, t, box, maxDpr = 2, frameSec = 0 }) {
-  let skipped = false, alive = true, resolveDone;
+  let skipped = false, alive = true, resolveDone, introAudio = null;
   const done = new Promise((r) => { resolveDone = r; });
   const finish = () => { if (resolveDone) { resolveDone(); resolveDone = null; } };
 
@@ -52,6 +52,10 @@ export function playIntro({ config, lang, t, box, maxDpr = 2, frameSec = 0 }) {
   (async () => {
     const defs = config.characters;
     const n = defs.length, gap = GAP;
+    // 一打開就先播一聲組員的「哎嘿」，填掉開場前面的空白
+    if (config.introSound) {
+      try { const a = new Audio(config.introSound); introAudio = a; a.play().catch(() => {}); } catch (_) {}
+    }
     await wait(0.5);
     for (let i = 0; i < n && !skipped; i++) {
       let ch;
@@ -91,7 +95,7 @@ export function playIntro({ config, lang, t, box, maxDpr = 2, frameSec = 0 }) {
     done,
     skip() { skipped = true; stopSpeech(); finish(); },
     dispose() {
-      alive = false; stopSpeech();
+      alive = false; stopSpeech(); if (introAudio) introAudio.pause();
       renderer.setAnimationLoop(null);
       removeEventListener('resize', resize);
       chars.forEach((c) => c.dispose());
