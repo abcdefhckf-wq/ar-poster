@@ -1,0 +1,347 @@
+// 3D 小人：內建 4 種 Q 版造型（程式生成），以及可匯入的 GLB 模型。
+// 兩者提供相同的介面給導演程式（director.js）使用：
+//   root（Object3D）、update(dt)、walkTo(x)、face(angle)、lookAt(stagePoint)、setPose(name)、
+//   talk(on)、hop()、emote(text, sec)、dispose()
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+const FACE_VIEWER = 0, FACE_POSTER = Math.PI;
+export { FACE_VIEWER, FACE_POSTER };
+
+/* ── 共用：卡通材質、表情貼圖 ── */
+let toonGradient = null;
+function toon(color, extra = {}) {
+  if (!toonGradient) {
+    toonGradient = new THREE.DataTexture(new Uint8Array([90, 170, 255]), 3, 1, THREE.RedFormat);
+    toonGradient.minFilter = toonGradient.magFilter = THREE.NearestFilter;
+    toonGradient.needsUpdate = true;
+  }
+  return new THREE.MeshToonMaterial(Object.assign({ color, gradientMap: toonGradient }, extra));
+}
+
+export function textSprite(text, { size = 0.25, bg = null, color = '#14213D', font = 'bold 96px sans-serif' } = {}) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const g = cv.getContext('2d');
+  if (bg) { g.fillStyle = bg; g.beginPath(); g.arc(64, 64, 60, 0, Math.PI * 2); g.fill(); }
+  g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color;
+  g.fillText(text, 64, 70);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.scale.set(size, size, size);
+  sp.renderOrder = 10;
+  return sp;
+}
+
+const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+const angDamp = (a, b, k, dt) => { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; return a + d * (1 - Math.exp(-k * dt)); };
+
+/* ── 基底類別：移動、轉向、表情泡泡 ── */
+class CharacterBase {
+  constructor(height) {
+    this.root = new THREE.Group();
+    this.height = height;          // 舞台單位（海報寬 = 1）
+    this.facing = FACE_POSTER;
+    this.targetX = null; this.speed = 0.22; this._arrive = null;
+    this.look = null;              // 舞台座標（root 的父物件座標系）
+    this.talking = false; this.pose = 'idle';
+    this.emoteSprite = null; this.emoteUntil = 0; this.t = 0;
+    this.walking = false;
+  }
+  walkTo(x, speed) {
+    this.targetX = x; if (speed) this.speed = speed;
+    return new Promise((res) => { if (this._arrive) this._arrive(); this._arrive = res; });
+  }
+  face(angle) { this.facing = angle; }
+  lookAt(p) { this.look = p ? p.clone() : null; }
+  setPose(p) { this.pose = p; }
+  talk(on) { this.talking = on; }
+  emote(text, sec = 1.6, bg = '#ffffff') {
+    if (this.emoteSprite) this.root.remove(this.emoteSprite);
+    this.emoteSprite = textSprite(text, { size: this.height * 0.42, bg });
+    this.emoteSprite.position.set(this.height * 0.35, this.height * 1.25, 0);
+    this.root.add(this.emoteSprite);
+    this.emoteUntil = this.t + sec;
+  }
+  _updateMove(dt) {
+    this.walking = false;
+    if (this.targetX != null) {
+      const dx = this.targetX - this.root.position.x;
+      if (Math.abs(dx) < 0.004) {
+        this.root.position.x = this.targetX; this.targetX = null;
+        const r = this._arrive; this._arrive = null; r && r();
+      } else {
+        this.walking = true;
+        this.root.position.x += Math.sign(dx) * Math.min(Math.abs(dx), this.speed * dt);
+        this.root.rotation.y = angDamp(this.root.rotation.y, dx > 0 ? Math.PI / 2 : -Math.PI / 2, 10, dt);
+      }
+    }
+    if (!this.walking) this.root.rotation.y = angDamp(this.root.rotation.y, this.facing, 8, dt);
+    if (this.emoteSprite) {
+      const k = this.emoteUntil - this.t;
+      this.emoteSprite.material.opacity = Math.max(0, Math.min(1, k * 3));
+      this.emoteSprite.position.y = this.height * (1.2 + 0.05 * Math.sin(this.t * 6));
+      if (k <= 0) { this.root.remove(this.emoteSprite); this.emoteSprite = null; }
+    }
+  }
+  /** 把舞台座標的注視點轉成頭部的偏航／俯仰角 */
+  _lookAngles(headWorldY) {
+    if (!this.look || !this.root.parent) return { yaw: 0, pitch: 0 };
+    const local = this.root.worldToLocal(this.root.parent.localToWorld(this.look.clone()));
+    local.y -= headWorldY;
+    const yaw = Math.atan2(local.x, local.z);
+    const pitch = -Math.atan2(local.y, Math.hypot(local.x, local.z));
+    return { yaw: THREE.MathUtils.clamp(yaw, -1.1, 1.1), pitch: THREE.MathUtils.clamp(pitch, -0.45, 0.4) };
+  }
+  dispose() {
+    this.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => { m.map && m.map.dispose(); m.dispose(); }); });
+    this.root.removeFromParent();
+  }
+}
+
+/* ── 內建 Q 版小人 ── */
+const STYLES = {
+  // 貓咪：橘色毛、白肚子、白腳掌
+  cat:    { skin: 0xf4a259, shirt: 0xf4a259, pants: 0xf4a259, hair: 0xf4a259, shoe: 0xfff6ea, hand: 0xfff6ea, belly: 0xfff6ea, blush: 0xff8f9e },
+  // 小龍（原創）：薄荷綠、奶油色肚子
+  dragon: { skin: 0x7ccf9a, shirt: 0x7ccf9a, pants: 0x7ccf9a, hair: 0x4fa577, shoe: 0x4fa577, hand: 0x7ccf9a, belly: 0xfff1c9, blush: 0xff9aa8 },
+  // 捲髮男孩：深膚色、黑色捲髮、橘紅帽 T、牛仔褲
+  curly:  { skin: 0x8d5a3b, shirt: 0xe76f51, pants: 0x3d5a80, hair: 0x1b1410, shoe: 0xf5f5f5, hand: 0x8d5a3b, blush: 0xc0605a },
+  // 牛：白底黑斑、粉紅鼻子
+  cow:    { skin: 0xf7f4ef, shirt: 0xf7f4ef, pants: 0xf7f4ef, hair: 0x222222, shoe: 0x4a4a4a, hand: 0xf7f4ef, belly: 0xf7f4ef, blush: 0xffb3b3 }
+};
+
+class BuiltinCharacter extends CharacterBase {
+  constructor(style = 'cat', height = 0.3) {
+    super(height);
+    this.style = STYLES[style] ? style : 'cat';
+    const C = this.C = STYLES[this.style];
+    const s = height / 1.6;                       // 模型以 1.6 單位高建模，再縮放
+    const body = this.body = new THREE.Group();
+    body.scale.setScalar(s);
+    this.root.add(body);
+
+    // 腿
+    const legGeo = new THREE.CapsuleGeometry(0.09, 0.22, 4, 10);
+    this.legs = [-1, 1].map((side) => {
+      const hip = new THREE.Group(); hip.position.set(side * 0.12, 0.42, 0);
+      const leg = new THREE.Mesh(legGeo, toon(C.pants)); leg.position.y = -0.18; hip.add(leg);
+      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), toon(C.shoe)); shoe.scale.set(1, 0.6, 1.4); shoe.position.set(0, -0.36, 0.03); hip.add(shoe);
+      body.add(hip); return hip;
+    });
+    // 身體
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.28, 6, 14), toon(C.shirt));
+    torso.position.y = 0.7; body.add(torso);
+    if (C.belly && C.belly !== C.shirt) {
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), toon(C.belly));
+      belly.scale.set(1, 1.15, 0.5); belly.position.set(0, 0.66, 0.14); body.add(belly);
+    }
+    // 手臂（肩膀為樞紐）
+    const armGeo = new THREE.CapsuleGeometry(0.065, 0.26, 4, 10);
+    this.arms = [-1, 1].map((side) => {
+      const sh = new THREE.Group(); sh.position.set(side * 0.27, 0.86, 0);
+      const arm = new THREE.Mesh(armGeo, toon(C.shirt)); arm.position.y = -0.17; sh.add(arm);
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), toon(C.hand)); hand.position.y = -0.34; sh.add(hand);
+      sh.rotation.z = side * 0.15;
+      body.add(sh); return sh;
+    });
+    // 頭（脖子為樞紐）
+    const head = this.head = new THREE.Group(); head.position.y = 0.98; body.add(head);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.33, 24, 20), toon(C.skin));
+    skull.position.y = 0.3; head.add(skull);
+    // 眼睛、腮紅、嘴巴
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1b1b2a });
+    const eyeY = this.style === 'cow' ? 0.38 : 0.32;
+    this.eyes = [-1, 1].map((side) => {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), eyeMat);
+      e.scale.set(1, 1.25, 0.6); e.position.set(side * 0.12, eyeY, 0.3); head.add(e);
+      const hl = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.position.set(0.018, 0.022, 0.04); e.add(hl);
+      return e;
+    });
+    if (this.style !== 'cow') {
+      [-1, 1].forEach((side) => { const b = new THREE.Mesh(new THREE.CircleGeometry(0.045, 14), new THREE.MeshBasicMaterial({ color: C.blush, transparent: true, opacity: this.style === 'curly' ? 0.45 : 0.7 })); b.position.set(side * 0.2, 0.24, 0.3); b.lookAt(side * 0.6, 0.24, 1.2); head.add(b); });
+    }
+    this.mouth = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), new THREE.MeshBasicMaterial({ color: 0x8a2b2b }));
+    this.mouth.scale.set(1.2, 0.35, 0.4); this.mouth.position.set(0, 0.2, 0.31); head.add(this.mouth);
+    this._accessories(C);
+    this.blinkAt = 2;
+  }
+
+  _accessories(C) {
+    const head = this.head, body = this.body;
+    const basic = (color) => new THREE.MeshBasicMaterial({ color });
+    if (this.style === 'cat') {
+      // 耳朵（外橘內粉）
+      [-1, 1].forEach((side) => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.2, 4), toon(C.skin)); ear.position.set(side * 0.19, 0.6, 0); ear.rotation.z = -side * 0.35; head.add(ear);
+        const inner = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 4), toon(0xffb3c1)); inner.position.set(side * 0.185, 0.58, 0.035); inner.rotation.z = -side * 0.35; head.add(inner);
+      });
+      // 嘴鼻（白色）、粉紅鼻頭、鬍鬚
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), toon(C.belly)); muzzle.scale.set(1.3, 0.8, 0.6); muzzle.position.set(0, 0.2, 0.27); head.add(muzzle);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), basic(0xff7f96)); nose.position.set(0, 0.245, 0.335); head.add(nose);
+      [-1, 1].forEach((side) => [-0.03, 0.01].forEach((dy, k) => {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.22, 4), basic(0x5a4030));
+        w.rotation.z = Math.PI / 2 + side * (k ? -0.12 : 0.12); w.position.set(side * 0.2, 0.22 + dy, 0.3); head.add(w);
+      }));
+      this.mouth.position.set(0, 0.16, 0.335);
+      // 額頭條紋
+      [-0.07, 0, 0.07].forEach((x) => { const st = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.09, 0.02), toon(0xd9822b)); st.position.set(x, 0.55, 0.22); st.rotation.x = -0.6; head.add(st); });
+      const tail = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.04, 8, 20, Math.PI * 1.2), toon(C.skin)); tail.position.set(0.05, 0.5, -0.22); tail.rotation.y = Math.PI / 2; body.add(tail); this.tail = tail;
+    } else if (this.style === 'dragon') {
+      // 小角、背鰭、小翅膀、尾巴（原創造型）
+      [-1, 1].forEach((side) => { const horn = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 10), toon(0xfff1c9)); horn.position.set(side * 0.14, 0.62, -0.02); horn.rotation.z = -side * 0.3; head.add(horn); });
+      [0.62, 0.48, 0.34].forEach((y, i) => { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.045 - i * 0.008, 0.1, 6), toon(C.hair)); sp.position.set(0, 0.3 + y * 0.5, -0.3 + i * 0.02); sp.rotation.x = -0.9; head.add(sp); });
+      [0.85, 0.7, 0.55].forEach((y) => { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.09, 6), toon(C.hair)); sp.position.set(0, y, -0.22); sp.rotation.x = -1.2; body.add(sp); });
+      [-1, 1].forEach((side) => { const wing = new THREE.Mesh(new THREE.CircleGeometry(0.16, 3), new THREE.MeshToonMaterial({ color: 0x5fb3a8, side: THREE.DoubleSide })); wing.position.set(side * 0.2, 0.85, -0.18); wing.rotation.set(0, side * 0.9, side * 0.4); body.add(wing); });
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), toon(0x8fdaab)); snout.scale.set(1.25, 0.75, 0.65); snout.position.set(0, 0.19, 0.25); head.add(snout);
+      [-1, 1].forEach((side) => { const n = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), basic(0x2d5a40)); n.position.set(side * 0.04, 0.22, 0.33); head.add(n); });
+      this.mouth.position.set(0, 0.15, 0.33);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.42, 10), toon(C.skin)); tail.position.set(0, 0.45, -0.3); tail.rotation.x = -1.9; body.add(tail); this.tail = tail;
+    } else if (this.style === 'curly') {
+      // 黑色捲髮：一顆顆小球堆成
+      const hairMat = toon(C.hair);
+      const curl = new THREE.SphereGeometry(0.075, 10, 8);
+      for (let i = 0; i < 34; i++) {
+        const th = (i / 34) * Math.PI * 2 * 3.1, ph = 0.15 + (i / 34) * 1.05;   // 從頭頂往外繞
+        const r = 0.34;
+        const m = new THREE.Mesh(curl, hairMat);
+        m.position.set(Math.sin(ph) * Math.cos(th) * r, 0.3 + Math.cos(ph) * r, Math.sin(ph) * Math.sin(th) * r);
+        if (m.position.z > 0.12 && m.position.y < 0.5) continue;               // 不擋住臉
+        head.add(m);
+      }
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.35, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2.4), hairMat); cap.position.y = 0.33; cap.rotation.x = -0.2; head.add(cap);
+      // 帽 T 的帽子與繩子
+      const hood = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 8, 20), toon(0xd35f45)); hood.rotation.x = Math.PI / 2; hood.position.set(0, 0.95, -0.03); body.add(hood);
+      [-1, 1].forEach((side) => { const str = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 6), toon(0xffffff)); str.position.set(side * 0.06, 0.84, 0.21); body.add(str); });
+    } else if (this.style === 'cow') {
+      // 黑色斑點
+      const spot = toon(0x222222);
+      [[0.15, 0.42, 0.25, 0.08], [-0.2, 0.25, 0.2, 0.06], [0.05, 0.55, -0.25, 0.09]].forEach(([x, y, z, r]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), spot); m.scale.z = 0.35; m.position.set(x, y, z); m.lookAt(x * 3, y, z * 3); head.add(m); });
+      [[0.12, 0.78, 0.17, 0.08], [-0.14, 0.62, 0.18, 0.07], [0.1, 0.72, -0.19, 0.09]].forEach(([x, y, z, r]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), spot); m.scale.z = 0.35; m.position.set(x, y, z); m.lookAt(x * 3, y, z * 3); body.add(m); });
+      // 粉紅大鼻子＋鼻孔
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 12), toon(0xf5b5b5)); muzzle.scale.set(1.35, 0.8, 0.6); muzzle.position.set(0, 0.2, 0.27); head.add(muzzle);
+      [-1, 1].forEach((side) => { const n = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), basic(0x9b4b5a)); n.scale.y = 1.4; n.position.set(side * 0.06, 0.22, 0.355); head.add(n); });
+      this.mouth.position.set(0, 0.13, 0.35);
+      // 角、耳朵、鈴鐺、尾巴
+      [-1, 1].forEach((side) => {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.16, 10), toon(0xf2e3c0)); horn.position.set(side * 0.22, 0.58, 0); horn.rotation.z = -side * 0.7; head.add(horn);
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), toon(C.skin)); ear.scale.set(1.5, 0.6, 0.6); ear.position.set(side * 0.36, 0.42, 0); ear.rotation.z = side * 0.3; head.add(ear);
+      });
+      const bell = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), toon(0xf6c445)); bell.position.set(0, 0.9, 0.22); body.add(bell);
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.025, 6, 20), toon(0xd94f4f)); collar.rotation.x = Math.PI / 2; collar.position.y = 0.95; body.add(collar);
+      const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.3, 6), toon(C.skin)); tail.position.set(0, 0.55, -0.3); tail.rotation.x = 0.5; body.add(tail);
+      const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), spot); tuft.position.set(0, -0.15, 0); tail.add(tuft); this.tail = tail;
+    }
+  }
+
+  hop() { this._hopT = 0; }
+
+  update(dt) {
+    this.t += dt;
+    this._updateMove(dt);
+    const t = this.t;
+    // 走路擺動／待機呼吸
+    const walkK = this.walking ? 1 : 0;
+    const sw = Math.sin(t * 11) * 0.6 * walkK;
+    this.legs[0].rotation.x = damp(this.legs[0].rotation.x, sw, 14, dt);
+    this.legs[1].rotation.x = damp(this.legs[1].rotation.x, -sw, 14, dt);
+    let bob = this.walking ? Math.abs(Math.sin(t * 11)) * 0.04 : Math.sin(t * 2) * 0.012;
+    if (this._hopT != null) { this._hopT += dt; const k = this._hopT / 0.45; bob += k < 1 ? Math.sin(k * Math.PI) * 0.35 : 0; if (k >= 1) this._hopT = null; }
+    this.body.position.y = bob * this.body.scale.y;
+    // 手臂姿勢：[左臂前後, 左臂外張, 右臂前後, 右臂外張]（前後：負值往前抬；外張：正值往外）
+    const P = {
+      idle: [0, 0.15, 0, 0.15], walk: [sw, 0.15, -sw, 0.15],
+      point: [0, 0.15, -1.1, 1.25], wave: [0, 0.15, -0.2, 2.5 + Math.sin(t * 10) * 0.35],
+      phone: [0, 0.15, -2.5, -0.35], think: [-2.1, -0.45, 0, 0.15],
+      cheer: [-0.3, 2.6, -0.3, 2.6], shrug: [-0.5, 0.95, -0.5, 0.95], read: [-1.15, -0.3, -1.15, -0.3]
+    };
+    const pose = this.walking ? P.walk : (P[this.pose] || P.idle);
+    this.arms[0].rotation.x = damp(this.arms[0].rotation.x, pose[0], 10, dt);
+    this.arms[0].rotation.z = damp(this.arms[0].rotation.z, -pose[1], 10, dt);
+    this.arms[1].rotation.x = damp(this.arms[1].rotation.x, pose[2], 10, dt);
+    this.arms[1].rotation.z = damp(this.arms[1].rotation.z, pose[3], 10, dt);
+    // 頭看向注視點
+    const la = this._lookAngles(this.height * 0.75);
+    this.head.rotation.y = damp(this.head.rotation.y, la.yaw * 0.8, 8, dt);
+    this.head.rotation.x = damp(this.head.rotation.x, la.pitch * 0.8, 8, dt);
+    // 眨眼、說話
+    if (t > this.blinkAt) { this.blinkAt = t + 2 + Math.random() * 3; this._blinkT = 0; }
+    let eyeS = 1.25;
+    if (this._blinkT != null) { this._blinkT += dt; eyeS = this._blinkT < 0.12 ? 0.15 : 1.25; if (this._blinkT > 0.12) this._blinkT = null; }
+    this.eyes.forEach((e) => { e.scale.y = eyeS; });
+    const open = this.talking ? 0.35 + Math.abs(Math.sin(t * 16)) * 0.9 : 0.35;
+    this.mouth.scale.y = damp(this.mouth.scale.y, open, 20, dt);
+    if (this.tail) this.tail.rotation.x = Math.sin(t * 3) * 0.3;
+  }
+}
+
+/* ── 匯入的 GLB 模型 ──
+ * 設定範例：{ "type":"gltf", "url":"assets/models/me.glb", "scale":1, "rotationY":0,
+ *   "clips": { "idle":"Idle", "walk":"Walking", "talk":"Talk", "wave":"Wave", "point":"Point", "hop":"Jump" },
+ *   "headBone": "Head" }
+ * 對應不到的動作會退回 idle；有 headBone 時頭會轉向閱讀位置。 */
+class GltfCharacter extends CharacterBase {
+  static async load(def, height) {
+    const gltf = await new GLTFLoader().loadAsync(def.url);
+    return new GltfCharacter(def, gltf, height);
+  }
+  constructor(def, gltf, height) {
+    super(height);
+    this.def = def;
+    const model = SkeletonUtils.clone(gltf.scene);
+    const box = new THREE.Box3().setFromObject(model);
+    const h = Math.max(1e-6, box.max.y - box.min.y);
+    const k = (height / h) * (def.scale || 1);
+    model.scale.setScalar(k);
+    model.position.y = -box.min.y * k;
+    model.rotation.y = def.rotationY || 0;
+    this.root.add(model);
+    this.mixer = new THREE.AnimationMixer(model);
+    this.clips = {};
+    const names = Object.assign({ idle: 'idle', walk: 'walk', talk: 'talk', wave: 'wave', point: 'point', hop: 'jump' }, def.clips || {});
+    for (const [key, name] of Object.entries(names)) {
+      const clip = gltf.animations.find((a) => a.name === name) || gltf.animations.find((a) => a.name.toLowerCase().includes(String(name).toLowerCase()));
+      if (clip) this.clips[key] = this.mixer.clipAction(clip);
+    }
+    if (!this.clips.idle && gltf.animations[0]) this.clips.idle = this.mixer.clipAction(gltf.animations[0]);
+    this.headBone = def.headBone ? model.getObjectByName(def.headBone) : null;
+    this.headBase = this.headBone ? this.headBone.quaternion.clone() : null;
+    this._q = new THREE.Quaternion(); this._e = new THREE.Euler();
+    this.active = null;
+    this._play('idle');
+  }
+  _play(key) {
+    const a = this.clips[key] || this.clips.idle;
+    if (!a || a === this.active) return;
+    a.reset().fadeIn(0.25).play();
+    if (this.active) this.active.fadeOut(0.25);
+    this.active = a;
+  }
+  hop() { if (this.clips.hop) { this._play('hop'); this._hopUntil = this.t + 0.8; } }
+  update(dt) {
+    this.t += dt;
+    this._updateMove(dt);
+    let key = this.walking ? 'walk' : (this.talking && this.clips.talk ? 'talk' : (this.pose === 'wave' || this.pose === 'cheer' ? 'wave' : this.pose === 'point' ? 'point' : 'idle'));
+    if (this._hopUntil && this.t < this._hopUntil) key = 'hop';
+    this._play(key);
+    if (this.headBone) this.headBone.quaternion.copy(this.headBase);   // 先還原，動畫有控制頭部時會再覆寫
+    this.mixer.update(dt);
+    if (this.headBone) {
+      const la = this._lookAngles(this.height * 0.85);
+      this._e.set(la.pitch * 0.6, la.yaw * 0.6, 0);
+      this.headBone.quaternion.multiply(this._q.setFromEuler(this._e));
+    }
+  }
+}
+
+/** 依設定建立小人；GLB 載入失敗時改用內建造型 */
+export async function createCharacter(def, height = 0.3) {
+  if (def && def.type === 'gltf' && def.url) {
+    try { return await GltfCharacter.load(def, height); } catch (e) { console.warn('[poster] GLB 載入失敗，改用內建小人', e); }
+  }
+  return new BuiltinCharacter((def && def.style) || 'cat', height);
+}
+
+export const BUILTIN_STYLES = Object.keys(STYLES);

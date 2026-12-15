@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AR 海報後台</title>
+<link rel="stylesheet" href="css/admin.css">
+<script src="vendor/jszip.min.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.min.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+<header>
+  <h1>AR 海報後台</h1>
+  <div class="tools">
+    <span id="saveState" class="muted small"></span>
+    <label class="btn">匯入更新包／設定檔<input id="importFile" type="file" accept=".zip,.json" hidden></label>
+    <button id="reloadBtn" class="btn">從網站重新載入</button>
+    <button id="exportBtn" class="btn primary">下載更新包 (.zip)</button>
+  </div>
+</header>
+
+<main>
+  <div class="left">
+    <nav id="tabs">
+      <button data-tab="poster" class="on">海報與辨識</button>
+      <button data-tab="regions">內容分段</button>
+      <button data-tab="lines">台詞</button>
+      <button data-tab="voice">語言與聲音</button>
+      <button data-tab="chars">3D 小人</button>
+      <button data-tab="dist">干擾動畫</button>
+      <button data-tab="timing">時間與高光</button>
+      <button data-tab="qr">QR code</button>
+    </nav>
+
+    <!-- 海報 -->
+    <section data-pane="poster" class="pane on">
+      <h2>海報圖片</h2>
+      <p class="muted">上傳 A3 海報的 JPG 或 PNG（從 PDF 匯出即可）。上傳後要按「產生辨識檔」，手機才認得這張海報。</p>
+      <div class="row">
+        <label class="btn primary">上傳海報圖片<input id="posterFile" type="file" accept="image/*" hidden></label>
+        <button id="compileBtn" class="btn">產生辨識檔</button>
+        <span id="compileState" class="muted"></span>
+      </div>
+      <div class="progress" id="compileProg" hidden><i></i></div>
+      <div class="poster-info">
+        <img id="posterThumb" alt="">
+        <dl>
+          <dt>圖片</dt><dd id="posterPath"></dd>
+          <dt>比例（高 ÷ 寬）</dt><dd id="posterAspect"></dd>
+          <dt>辨識檔</dt><dd id="targetPath"></dd>
+        </dl>
+      </div>
+      <h3>標題（選語言畫面）</h3>
+      <div id="titleInputs" class="lang-grid"></div>
+      <div class="tip">
+        <b>辨識好不好認的小提醒</b>：海報要有足夠的細節（文字、圖形、色塊），大片純色或重複圖案比較難認。
+        印出來之後，最好不要用反光的亮面紙。
+      </div>
+    </section>
+
+    <!-- 分段 -->
+    <section data-pane="regions" class="pane">
+      <h2>內容分段</h2>
+      <p class="muted">在右邊的海報上<b>拖曳畫框</b>新增一段；點選框可以移動，拖右下角可以改大小。小人會依照順序閱讀，被打斷的那一段會出現高光；最後「唸完海報」也會逐段唸出這裡的文字。</p>
+      <div class="split">
+        <div class="region-canvas" id="regionCanvas"><img id="regionImg" alt="" draggable="false"></div>
+        <div class="region-side">
+          <ol id="regionList" class="region-list"></ol>
+          <div id="regionEditor" class="region-editor" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 台詞 -->
+    <section data-pane="lines" class="pane">
+      <h2>台詞</h2>
+      <p class="muted">每句都可以上傳自己錄的音檔（mp3、m4a、wav）；沒有音檔時用手機內建語音念文字。</p>
+      <div id="linesBox"></div>
+    </section>
+
+    <!-- 聲音 -->
+    <section data-pane="voice" class="pane">
+      <h2>語言與聲音</h2>
+      <p class="muted">「聲音」的清單來自<b>這台電腦的瀏覽器</b>，手機上的聲音不一定一樣；找不到指定的聲音時會自動用同語言的聲音。要每台手機都一樣，請在「台詞」「內容分段」上傳錄音。</p>
+      <div id="voiceBox"></div>
+    </section>
+
+    <!-- 小人 -->
+    <section data-pane="chars" class="pane">
+      <h2>3D 小人</h2>
+      <p class="muted">每次演出會從「啟用」的小人中隨機抽一個。可以匯入自己做的 GLB 模型（Blender、VRoid、Mixamo 匯出），並對應動作名稱。</p>
+      <div id="charBox"></div>
+      <label class="btn primary">＋ 匯入 GLB 模型<input id="glbFile" type="file" accept=".glb,.gltf" hidden></label>
+    </section>
+
+    <!-- 干擾 -->
+    <section data-pane="dist" class="pane">
+      <h2>干擾動畫</h2>
+      <p class="muted">每次演出從勾選的項目中隨機抽一種（不會連續兩次一樣）。按「預覽」只播那一種。</p>
+      <div id="distBox" class="dist-grid"></div>
+    </section>
+
+    <!-- 時間 -->
+    <section data-pane="timing" class="pane">
+      <h2>時間與高光</h2>
+      <div id="timingBox" class="form"></div>
+    </section>
+
+    <!-- QR -->
+    <section data-pane="qr" class="pane">
+      <h2>QR code</h2>
+      <p class="muted">放上 GitHub Pages 之後，把網址貼在這裡產生 QR code，再貼到海報上。<b>一定要是 https 網址</b>，手機才開得了鏡頭。</p>
+      <div class="row"><input id="qrUrl" type="url" class="grow" placeholder="https://帳號.github.io/專案名稱/">
+        <select id="qrLang"><option value="">讓使用者選語言</option></select>
+        <button id="qrBtn" class="btn primary">產生</button></div>
+      <div class="qr-out"><canvas id="qrCanvas" width="10" height="10"></canvas>
+        <div><p id="qrText" class="mono small"></p><button id="qrDl" class="btn" disabled>下載 PNG</button></div></div>
+    </section>
+  </div>
+
+  <!-- 預覽 -->
+  <aside class="right">
+    <div class="row preview-bar">
+      <b>預覽</b>
+      <select id="pvLang"></select>
+      <select id="pvMode"><option value="precise">精準高光（貼在海報上）</option><option value="coarse">大略高光（對準模式）</option></select>
+      <button id="pvBtn" class="btn primary">▶ 播放</button>
+    </div>
+    <div class="phone"><iframe id="pv" title="預覽" src="about:blank" allow="autoplay"></iframe></div>
+    <p id="pvPhase" class="muted small mono"></p>
+  </aside>
+</main>
+<div id="toast" class="toast" hidden></div>
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "title": {
+    "zh-TW": "視線中斷偵測與焦點還原",
+    "en": "Gaze Interruption & Focus Restore",
+    "ja": "視線中断検出とフォーカス復元",
+    "id": "Deteksi Gangguan Pandangan & Pemulihan Fokus"
+  },
+  "poster": {
+    "image": "assets/poster.jpg",
+    "target": "assets/targets.mind",
+    "aspect": 1.4151
+  },
+  "highlightMode": "auto",
+  "coarseRows": 3,
+  "reading": {
+    "minSec": 5,
+    "maxSec": 10,
+    "stayBeforeReadSec": 3,
+    "secPerRegion": [
+      2.5,
+      4
+    ]
+  },
+  "languages": [
+    {
+      "code": "zh-TW",
+      "label": "繁體中文",
+      "tts": {
+        "lang": "zh-TW",
+        "voice": "",
+        "rate": 1,
+        "pitch": 1.15
+      }
+    },
+    {
+      "code": "en",
+      "label": "English",
+      "tts": {
+        "lang": "en-US",
+        "voice": "",
+        "rate": 1,
+        "pitch": 1.1
+      }
+    },
+    {
+      "code": "ja",
+      "label": "日本語",
+      "tts": {
+        "lang": "ja-JP",
+        "voice": "",
+        "rate": 1,
+        "pitch": 1.15
+      }
+    },
+    {
+      "code": "id",
+      "label": "Bahasa Indonesia",
+      "tts": {
+        "lang": "id-ID",
+        "voice": "",
+        "rate": 1,
+        "pitch": 1.1
+      }
+    }
+  ],
+  "lines": {
+    "intro": {
+      "zh-TW": "我來讀讀看這張海報～",
+      "en": "Let me read this poster~",
+      "ja": "このポスター、読んでみよう～",
+      "id": "Aku baca poster ini dulu ya~"
+    },
+    "distracted": {
+      "zh-TW": "咦？",
+      "en": "Huh?",
+      "ja": "あれ？",
+      "id": "Eh?"
+    },
+    "back": {
+      "zh-TW": "剛剛讀到哪裡了……",
+      "en": "Where was I…",
+      "ja": "どこまで読んだっけ……",
+      "id": "Tadi sampai mana ya…"
+    },
+    "highlight": {
+      "zh-TW": "欸！那是我剛剛讀到的地方欸！",
+      "en": "Hey! That's where I was just reading!",
+      "ja": "あっ！そこ、さっき読んでたところだ！",
+      "id": "Eh! Itu bagian yang tadi aku baca!"
+    },
+    "readAll": {
+      "zh-TW": "那我把整張海報唸給你聽吧！",
+      "en": "Let me read the whole poster to you!",
+      "ja": "じゃあ、ポスター全部読んであげるね！",
+      "id": "Yuk, aku bacakan seluruh posternya!"
+    },
+    "end": {
+      "zh-TW": "唸完了，謝謝你看到最後！",
+      "en": "All done. Thanks for staying!",
+      "ja": "おしまい。最後まで見てくれてありがとう！",
+      "id": "Selesai. Terima kasih sudah menonton!"
+    }
+  },
+  "lineAudio": {},
+  "regions": [
+    {
+      "id": "s1",
+      "x": 0.0504,
+      "y": 0.1781,
+      "w": 0.8992,
+      "h": 0.1318,
+      "text": {
+        "zh-TW": "研究動機。讀者在閱讀時常被手機、聲音或旁人打斷。回到畫面後，往往要花好幾秒重新尋找剛才讀到的位置。我們希望用網路攝影機偵測視線中斷，並在回來的瞬間把最後讀到的句子標示出來。",
+        "en": "Motivation. Readers are often interrupted by phones, sounds, or people nearby. When they come back, it takes several seconds to find where they were. We use a webcam to detect gaze interruptions and mark the last sentence read the moment the reader returns.",
+        "ja": "研究の動機。読書中、スマホや音、周りの人によく邪魔されます。画面に戻ると、さっき読んでいた場所を探すのに数秒かかります。私たちはウェブカメラで視線の中断を検出し、戻った瞬間に最後に読んだ文を示します。",
+        "id": "Motivasi. Pembaca sering terganggu oleh ponsel, suara, atau orang di sekitar. Saat kembali, butuh beberapa detik untuk menemukan bagian yang tadi dibaca. Kami memakai webcam untuk mendeteksi gangguan pandangan dan menandai kalimat terakhir saat pembaca kembali."
+      },
+      "audio": {}
+    },
+    {
+      "id": "s2",
+      "x": 0.0504,
+      "y": 0.3361,
+      "w": 0.8992,
+      "h": 0.1045,
+      "text": {
+        "zh-TW": "系統架構。瀏覽器外掛透過 WebGazer 估計視線位置，搭配臉部姿勢與睜眼程度判斷是否離開。離開時記錄最後的注視點，回來時以圓形高光標示對應的文字。",
+        "en": "System design. A browser extension estimates gaze with WebGazer and uses head pose and eye openness to tell when the reader looks away. It saves the last fixation and shows a circular highlight on that text when the reader returns.",
+        "ja": "システム構成。ブラウザ拡張機能が WebGazer で視線を推定し、顔の向きと目の開き具合から離脱を判断します。離れたときの最後の注視点を記録し、戻ったときに円形のハイライトで該当する文字を示します。",
+        "id": "Rancangan sistem. Ekstensi browser memperkirakan arah pandangan dengan WebGazer, lalu memakai posisi kepala dan bukaan mata untuk mendeteksi saat pembaca berpaling. Titik fokus terakhir disimpan, lalu ditandai dengan sorotan bulat saat pembaca kembali."
+      },
+      "audio": {}
+    },
+    {
+      "id": "s3",
+      "x": 0.0504,
+      "y": 0.4667,
+      "w": 0.8992,
+      "h": 0.1045,
+      "text": {
+        "zh-TW": "實驗設計。自變項為觀看距離與眼睛狀態。畫面切成十二個區塊，每區隨機觸發四次中斷，受試者點選剛才注視的位置，再與高光中心比較偏移距離。",
+        "en": "Experiment. The independent variables are viewing distance and eye condition. The screen is split into twelve blocks, each interrupted four times at random. Participants click where they were looking, and we measure the distance to the highlight center.",
+        "ja": "実験デザイン。独立変数は視聴距離と目の状態です。画面を十二のブロックに分け、各ブロックでランダムに四回中断します。参加者は直前に見ていた場所をクリックし、ハイライトの中心とのずれを測ります。",
+        "id": "Desain eksperimen. Variabel bebasnya adalah jarak pandang dan kondisi mata. Layar dibagi menjadi dua belas blok, dan setiap blok diinterupsi empat kali secara acak. Peserta mengklik tempat yang tadi dilihat, lalu jaraknya dibandingkan dengan pusat sorotan."
+      },
+      "audio": {}
+    },
+    {
+      "id": "s4",
+      "x": 0.0504,
+      "y": 0.5974,
+      "w": 0.8992,
+      "h": 0.1045,
+      "text": {
+        "zh-TW": "主要結果。近距離時高光偏移最小；距離越遠、眼睛越小，誤差越大。以個人校準誤差作為門檻，可以公平比較不同裝置與條件下的準確率。",
+        "en": "Results. The highlight is most accurate at close range; error grows with distance and smaller eyes. Using each person's calibration error as the threshold lets us compare accuracy fairly across devices and conditions.",
+        "ja": "主な結果。近距離ではハイライトのずれが最も小さく、距離が遠いほど、目が小さいほど誤差が大きくなります。各自のキャリブレーション誤差を基準にすると、異なる機器や条件でも公平に正確さを比べられます。",
+        "id": "Hasil utama. Sorotan paling akurat pada jarak dekat; kesalahan makin besar saat jarak makin jauh dan mata makin kecil. Dengan memakai kesalahan kalibrasi tiap orang sebagai ambang, akurasi bisa dibandingkan secara adil antar perangkat dan kondisi."
+      },
+      "audio": {}
+    }
+  ],
+  "characters": [
+    {
+      "id": "cat",
+      "type": "builtin",
+      "style": "cat",
+      "enabled": true
+    },
+    {
+      "id": "dragon",
+      "type": "builtin",
+      "style": "dragon",
+      "enabled": true
+    },
+    {
+      "id": "curly",
+      "type": "builtin",
+      "style": "curly",
+      "enabled": true
+    },
+    {
+      "id": "cow",
+      "type": "builtin",
+      "style": "cow",
+      "enabled": true
+    }
+  ],
+  "distractions": [
+    "phone",
+    "bird",
+    "plane",
+    "cat",
+    "call",
+    "alarm",
+    "rain",
+    "butterfly",
+    "ball",
+    "notify"
+  ],
+  "readAllFrom": "resume",
+  "highlight": {
+    "radius": 0.07,
+    "coarseRadius": 0.14
+  }
+}
