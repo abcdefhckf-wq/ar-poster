@@ -112,12 +112,15 @@ const STYLES = {
   // 牛：白底黑斑、粉紅鼻子
   cow:    { skin: 0xf7f4ef, shirt: 0xf7f4ef, pants: 0xf7f4ef, hair: 0x222222, shoe: 0x4a4a4a, hand: 0xf7f4ef, belly: 0xf7f4ef, blush: 0xffb3b3 },
   // 金髮大頭：只有頭，浮在空中（依設計者照片做的 Q 版）
-  me:     { skin: 0xf1c9a5, hair: 0xf3e7b3, blush: 0xe89a86, headOnly: true }
+  meq:    { skin: 0xf1c9a5, hair: 0xf3e7b3, blush: 0xe89a86, headOnly: true },
+  // 寫實大頭：用設計者的照片貼在頭上（assets/me-face.png）
+  me:     { skin: 0xc29a88, hair: 0xe6d9aa, headOnly: true, photo: 'assets/me-face.png' }
 };
 
 class BuiltinCharacter extends CharacterBase {
-  constructor(style = 'cat', height = 0.3) {
+  constructor(style = 'cat', height = 0.3, def = {}) {
     super(height);
+    this.def = def || {};
     this.style = STYLES[style] ? style : 'cat';
     const C = this.C = STYLES[this.style];
     const s = height / 1.6;                       // 模型以 1.6 單位高建模，再縮放
@@ -157,22 +160,23 @@ class BuiltinCharacter extends CharacterBase {
     }
     // 頭（脖子為樞紐）
     const head = this.head = new THREE.Group(); head.position.y = C.headOnly ? 0.12 : 0.98; body.add(head);
+    if (C.photo) { this._photoHead(C); this.blinkAt = 2; return; }
     if (C.headOnly) head.scale.setScalar(1.7);
     const skull = new THREE.Mesh(new THREE.SphereGeometry(0.33, 24, 20), toon(C.skin));
     skull.position.y = 0.3; head.add(skull);
-    if (this.style === 'me') skull.scale.set(1.08, 0.98, 1);
-    this.eyeOpen = this.style === 'me' ? 0.62 : 1.25;
+    if (this.style === 'meq') skull.scale.set(1.08, 0.98, 1);
+    this.eyeOpen = this.style === 'meq' ? 0.62 : 1.25;
     // 眼睛、腮紅、嘴巴
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1b1b2a });
     const eyeY = this.style === 'cow' ? 0.38 : 0.32;
     this.eyes = [-1, 1].map((side) => {
       const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), eyeMat);
-      e.scale.set(this.style === 'me' ? 1.3 : 1, this.eyeOpen, 0.6); e.position.set(side * 0.125, eyeY, 0.3); head.add(e);
+      e.scale.set(this.style === 'meq' ? 1.3 : 1, this.eyeOpen, 0.6); e.position.set(side * 0.125, eyeY, 0.3); head.add(e);
       const hl = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.position.set(0.018, 0.022, 0.04); e.add(hl);
       return e;
     });
     if (this.style !== 'cow') {
-      [-1, 1].forEach((side) => { const b = new THREE.Mesh(new THREE.CircleGeometry(0.045, 14), new THREE.MeshBasicMaterial({ color: C.blush, transparent: true, opacity: this.style === 'curly' ? 0.45 : this.style === 'me' ? 0.3 : 0.7 })); b.position.set(side * 0.2, 0.24, 0.3); b.lookAt(side * 0.6, 0.24, 1.2); head.add(b); });
+      [-1, 1].forEach((side) => { const b = new THREE.Mesh(new THREE.CircleGeometry(0.045, 14), new THREE.MeshBasicMaterial({ color: C.blush, transparent: true, opacity: this.style === 'curly' ? 0.45 : this.style === 'meq' ? 0.3 : 0.7 })); b.position.set(side * 0.2, 0.24, 0.3); b.lookAt(side * 0.6, 0.24, 1.2); head.add(b); });
     }
     this.mouth = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), new THREE.MeshBasicMaterial({ color: 0x8a2b2b }));
     this.mouth.scale.set(1.2, 0.35, 0.4); this.mouth.position.set(0, 0.2, 0.31); head.add(this.mouth);
@@ -226,7 +230,7 @@ class BuiltinCharacter extends CharacterBase {
       // 帽 T 的帽子與繩子
       const hood = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 8, 20), toon(0xd35f45)); hood.rotation.x = Math.PI / 2; hood.position.set(0, 0.95, -0.03); body.add(hood);
       [-1, 1].forEach((side) => { const str = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 6), toon(0xffffff)); str.position.set(side * 0.06, 0.84, 0.21); body.add(str); });
-    } else if (this.style === 'me') {
+    } else if (this.style === 'meq') {
       // 白金色短刺頭
       const hairMat = toon(C.hair);
       // 前面髮際線在眉毛上方，後面蓋到後腦勺
@@ -280,6 +284,78 @@ class BuiltinCharacter extends CharacterBase {
     }
   }
 
+  /** 寫實頭：橢球頭型＋照片臉＋立體金髮；眨眼用眼皮蓋住，說話時嘴巴張開 */
+  _photoHead(C) {
+    const head = this.head;
+    head.scale.setScalar(1.35);
+    const R = { x: 0.30, y: 0.434, z: 0.36 }, CY = 0.3;
+    const S = 0.30 / 302;                                  // 照片像素 → 頭部單位（頭寬 604 像素）
+    const px = (x, y) => ({ x: (x - 802) * S, y: (807 - y) * S });
+    const surf = (x, y, lift = 0.004) => {               // 臉表面上的點
+      const k = 1 - (x / R.x) ** 2 - (y / R.y) ** 2;
+      return new THREE.Vector3(x, y + CY, R.z * Math.sqrt(Math.max(0, k)) + lift);
+    };
+    const lam = (o) => new THREE.MeshLambertMaterial(o);
+    // 頭型
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), lam({ color: C.skin }));
+    skull.scale.set(R.x, R.y, R.z); skull.position.y = CY; head.add(skull);
+    // 頭髮：前面髮際線高、後面蓋到後腦
+    const hairMat = lam({ color: C.hair });
+    // 只保留「往後傾的頭頂方向」附近的三角形（不能直接旋轉，橢球轉了會跟頭型對不上）
+    const full = new THREE.SphereGeometry(1, 120, 80).toNonIndexed();
+    const fp = full.attributes.position, keep = [];
+    const pole = new THREE.Vector3(0, Math.cos(0.42), -Math.sin(0.42)), lim = Math.cos(1.68), v = new THREE.Vector3();
+    for (let i = 0; i < fp.count; i += 3) {
+      v.set(0, 0, 0); for (let j = 0; j < 3; j++) v.add(new THREE.Vector3().fromBufferAttribute(fp, i + j));
+      if (v.normalize().dot(pole) > lim) for (let j = 0; j < 3; j++) keep.push(fp.getX(i + j), fp.getY(i + j), fp.getZ(i + j));
+    }
+    const capGeo = new THREE.BufferGeometry(); capGeo.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); capGeo.computeVertexNormals();
+    const cap = new THREE.Mesh(capGeo, hairMat);
+    cap.scale.set(R.x * 1.012, R.y * 1.012, R.z * 1.012); cap.position.y = CY; head.add(cap);
+    const spike = new THREE.ConeGeometry(0.022, 0.07, 5);
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 90; i++) {
+      const th = rnd() * Math.PI * 2, ph = rnd() * 1.2;
+      const d = new THREE.Vector3(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th));
+      if (d.z > 0.35) continue;                              // 前面交給照片
+      const m = new THREE.Mesh(spike, hairMat);
+      m.position.set(d.x * R.x * 1.03, CY + d.y * R.y * 1.02, d.z * R.z * 1.03);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().add(new THREE.Vector3(0, 0.5, 0)).normalize());
+      m.scale.setScalar(0.7 + rnd() * 0.7); head.add(m);
+    }
+    // 耳朵
+    [-1, 1].forEach((side) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), lam({ color: C.skin })); e.scale.set(0.45, 1.2, 0.8); e.position.set(side * R.x * 0.97, CY - 0.08, -0.01); head.add(e); });
+    // 照片臉：前半球，依正面投影貼圖
+    const g = new THREE.SphereGeometry(1, 64, 48, 0, Math.PI);
+    const pos = g.attributes.position, uv = g.attributes.uv;
+    // 側面投影會拉長變形，所以照片在側面淡出，交給頭型和頭髮
+    const col = new Float32Array(pos.count * 4);
+    for (let i = 0; i < pos.count; i++) {
+      uv.setXY(i, (pos.getX(i) + 1) / 2, (pos.getY(i) + 1) / 2);
+      const k = THREE.MathUtils.smoothstep(pos.getZ(i), 0.22, 0.5);
+      col.set([1, 1, 1, k], i * 4);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+    const tex = new THREE.TextureLoader().load(this.def.photo || C.photo);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const face = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, color: 0xf4f4f4, vertexColors: true, transparent: true, depthWrite: false }));
+    face.scale.set(R.x * 1.024, R.y * 1.024, R.z * 1.024); face.position.y = CY; face.renderOrder = 2; head.add(face);
+    // 眼皮（眨眼時才看得到）
+    const lidMat = lam({ color: 0xc89c8c });
+    this.eyes = [[690, 805], [925, 825]].map(([x, y]) => {
+      const p = px(x, y); const lid = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), lidMat);
+      lid.position.copy(surf(p.x, p.y, 0.002)); lid.scale.set(0.05, 0.001, 0.02); lid.renderOrder = 3;
+      lid.lookAt(lid.position.clone().add(new THREE.Vector3(p.x * 1.5, 0, 0.6)));
+      head.add(lid); return lid;
+    });
+    this.eyeOpen = 0.001; this.eyeClosed = 0.024;
+    // 嘴巴（說話時張開）
+    const mp = px(795, 1052);
+    this.mouth = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), new THREE.MeshBasicMaterial({ color: 0x4a1f1f }));
+    this.mouth.position.copy(surf(mp.x, mp.y, 0.003)); this.mouth.scale.set(0.06, 0.001, 0.015); this.mouth.renderOrder = 3; head.add(this.mouth);
+    this.mouthClosed = 0.001; this.mouthOpen = 0.028;
+  }
+
   hop() { this._hopT = 0; }
 
   update(dt) {
@@ -320,9 +396,11 @@ class BuiltinCharacter extends CharacterBase {
     // 眨眼、說話
     if (t > this.blinkAt) { this.blinkAt = t + 2 + Math.random() * 3; this._blinkT = 0; }
     let eyeS = this.eyeOpen;
-    if (this._blinkT != null) { this._blinkT += dt; eyeS = this._blinkT < 0.12 ? 0.12 : this.eyeOpen; if (this._blinkT > 0.12) this._blinkT = null; }
+    if (this._blinkT != null) { this._blinkT += dt; eyeS = this._blinkT < 0.12 ? (this.eyeClosed || 0.12) : this.eyeOpen; if (this._blinkT > 0.12) this._blinkT = null; }
     this.eyes.forEach((e) => { e.scale.y = eyeS; });
-    const open = this.talking ? 0.35 + Math.abs(Math.sin(t * 16)) * 0.9 : 0.35;
+    const open = this.mouthOpen != null
+      ? (this.talking ? this.mouthClosed + Math.abs(Math.sin(t * 16)) * this.mouthOpen : this.mouthClosed)
+      : (this.talking ? 0.35 + Math.abs(Math.sin(t * 16)) * 0.9 : 0.35);
     this.mouth.scale.y = damp(this.mouth.scale.y, open, 20, dt);
     if (this.tail) this.tail.rotation.x = Math.sin(t * 3) * 0.3;
   }
@@ -392,7 +470,7 @@ export async function createCharacter(def, height = 0.3) {
   if (def && def.type === 'gltf' && def.url) {
     try { return await GltfCharacter.load(def, height); } catch (e) { console.warn('[poster] GLB 載入失敗，改用內建小人', e); }
   }
-  return new BuiltinCharacter((def && def.style) || 'cat', height);
+  return new BuiltinCharacter((def && def.style) || 'cat', height, def);
 }
 
 export const BUILTIN_STYLES = Object.keys(STYLES);
