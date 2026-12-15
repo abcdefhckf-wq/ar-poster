@@ -37,8 +37,13 @@ export function unlockAudio() {
 
 /** 播一個短音效（例如開場的「哎嘿」），不影響台詞 */
 export function playClip(url) {
-  const a = player('fx'); if (!a || !url) return;
-  try { a.pause(); a.src = url; a.currentTime = 0; a.play().catch(() => {}); } catch (_) { /* ignore */ }
+  const a = player('fx'); if (!a || !url) return Promise.resolve();
+  return new Promise((res) => {
+    const done = () => { clearTimeout(guard); a.onended = a.onerror = null; res(); };
+    const guard = setTimeout(done, 4000);
+    a.onended = done; a.onerror = done;
+    try { a.pause(); a.src = url; a.currentTime = 0; a.play().catch(done); } catch (_) { done(); }
+  });
 }
 export function stopClip() { const a = players.fx; if (a) try { a.pause(); } catch (_) { /* ignore */ } }
 

@@ -1,5 +1,5 @@
 {
-  "version": 23,
+  "version": 24,
   "title": {
     "zh-TW": "視界回復",
     "en": "Vision Restore",
@@ -335,7 +335,7 @@
     "radius": 0.07,
     "coarseRadius": 0.14
   },
-  "build": 20,
+  "build": 21,
   "voices": {
     "mate": {
       "zh-TW": {

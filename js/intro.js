@@ -49,14 +49,13 @@ export function playIntro({ config, lang, t, box, maxDpr = 2, frameSec = 0 }) {
     renderer.render(scene, camera);
   });
 
-  (async () => {
-    const defs = config.characters;
-    const n = defs.length, gap = GAP;
-    // 一打開就先播一聲組員的「哎嘿」，填掉開場前面的空白
-    if (config.introSound) {
-      playClip(config.introSound); introAudio = true;
-    }
-    await wait(0.5);
+  let talkVoice = null;                       // 正在說話的聲音：這個聲音的小人出場時也會跟著動嘴巴
+  const setTalk = (v, on) => chars.forEach((c) => { if (((c.def && c.def.voice) || '') === v) c.talk(on); });
+
+  // 小人一個一個彈出來（和聲音同時進行）
+  const popAll = (async () => {
+    const defs = config.characters, n = defs.length, gap = GAP;
+    await wait(0.25);
     for (let i = 0; i < n && !skipped; i++) {
       let ch;
       try { ch = await createCharacter(defs[i], 0.36); } catch (e) { console.warn(e); continue; }
@@ -67,25 +66,32 @@ export function playIntro({ config, lang, t, box, maxDpr = 2, frameSec = 0 }) {
       scene.add(ch.root); chars.push(ch); resize();
       sfx('pop');
       ch.setPose('wave'); ch.emote('👋', 1.6);
-      await animate(0.45, (k) => { const b = 1 + Math.sin(k * Math.PI) * 0.25; ch.root.scale.setScalar(Math.max(0.001, k * b)); });
+      if (talkVoice !== null && ((ch.def && ch.def.voice) || '') === talkVoice) ch.talk(true);
+      await animate(0.4, (k) => { const b = 1 + Math.sin(k * Math.PI) * 0.25; ch.root.scale.setScalar(Math.max(0.001, k * b)); });
       ch.root.scale.setScalar(1);
-      await wait(0.15);
+      await wait(0.1);
     }
+  })();
+
+  // 聲音：先「哎嘿」，播完馬上接「大家好」（只播真人錄音，不用語音合成）
+  (async () => {
+    if (config.introSound) { introAudio = true; await playClip(config.introSound); }
     if (skipped || !alive) return;
-    // 打招呼：只播真人錄音（沒有錄音的小人只揮手，不用語音合成）
-    const groups = new Map();
-    chars.forEach((c) => { const v = (c.def && c.def.voice) || ''; if (!groups.has(v)) groups.set(v, []); groups.get(v).push(c); });
-    for (const [, group] of groups) {
+    const voices = [];
+    config.characters.forEach((d) => { const v = d.voice || ''; if (!voices.includes(v)) voices.push(v); });
+    for (const v of voices) {
       if (skipped || !alive) return;
-      const audio = voiceAudio(config, group[0].def, lang, 'lines', 'greet');
+      const def = config.characters.find((d) => (d.voice || '') === v);
+      const audio = voiceAudio(config, def, lang, 'lines', 'greet');
       if (!audio) continue;
-      group.forEach((c) => c.talk(true));
+      talkVoice = v; setTalk(v, true);
       await say(line(config, 'greet', lang), { audio, noTTS: true });
-      group.forEach((c) => { c.talk(false); c.setPose('cheer'); c.hop(); });
+      setTalk(v, false); talkVoice = null;
+      chars.forEach((c) => { if (((c.def && c.def.voice) || '') === v) { c.setPose('cheer'); c.hop(); } });
     }
-    if (!skipped && alive) chars.forEach((c) => c.hop());
-    chars.forEach((c) => { c.talk(false); c.setPose('cheer'); });
+    await popAll;
     if (skipped || !alive) return;
+    chars.forEach((c) => { c.talk(false); c.setPose('cheer'); c.hop(); });
     sfx('ding');
     await wait(0.9);
     finish();
