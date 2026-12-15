@@ -161,7 +161,10 @@ const STYLES = {
   meprop: { skin: 0xc29a88, hair: 0xe6d9aa, limbs: true, propeller: true, photo: 'assets/me-face.png' },
   // 組員蛋頭：組員照片（黑色平頭）
   mate:   { skin: 0xd2a487, hair: 0x2a2726, limbs: true, buzz: true, limbSkin: 0xd4a68c, photo: 'assets/mate-face.png',
-            face: { cx: 830, cy: 1078, hw: 670, ry: 0.451, eyes: [[510, 890], [1120, 875]], mouth: [830, 1530], lid: 0xdcae94 } }
+            face: { cx: 830, cy: 1078, hw: 670, ry: 0.451, eyes: [[510, 890], [1120, 875]], mouth: [830, 1530], lid: 0xdcae94 } },
+  // 近拍蛋頭：設計者本人的近拍照（頭頂接立體金髮）
+  meclose: { skin: 0xb68f82, hair: 0xe6d9aa, limbs: true, limbSkin: 0xb98f82, photo: 'assets/me-close-face.png',
+            face: { cx: 860, cy: 875, hw: 800, ry: 0.478, eyes: [[400, 620], [1330, 600]], mouth: [870, 1730], lid: 0xb08a7e } }
 };
 
 const C_OF = (st) => STYLES[st] || STYLES.cat;
