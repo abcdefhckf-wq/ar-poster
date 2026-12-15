@@ -10,7 +10,7 @@ import { playIntro } from './intro.js';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const PREVIEW = params.has('preview');
-const BUILD = 17;
+const BUILD = 18;
 const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
 const MAX_DPR = MOBILE ? 1.5 : 2;          // 手機上 3D 畫面的解析度上限（iPhone 原生 3 倍太吃效能）
 const FRAME_SEC = MOBILE ? 1 / 30 : 0;      // 手機上 3D 每秒畫 30 張，把效能留給海報辨識                               // 程式版本：改了 js/css 就加 1，並同步 poster.config.json 的 build

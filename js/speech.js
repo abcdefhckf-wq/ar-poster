@@ -69,6 +69,7 @@ export function say(text, opt = {}) {
     speakTTS();
 
     function speakTTS() {
+      if (opt.noTTS) { clearTimeout(guard); finish(); return; }   // 只要真人錄音：讀不到就安靜跳過
       if (!text || typeof speechSynthesis === 'undefined') { clearTimeout(guard); setTimeout(finish, Math.min(4000, est)); return; }
       const u = new SpeechSynthesisUtterance(text);
       const tts = opt.tts || {};

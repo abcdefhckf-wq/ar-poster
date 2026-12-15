@@ -68,21 +68,18 @@ export function playIntro({ config, lang, t, box, maxDpr = 2, frameSec = 0 }) {
       await wait(0.15);
     }
     if (skipped || !alive) return;
-    // 打招呼：同一個聲音的小人一起說，用他們自己的錄音（沒有錄音就用語音合成）
-    const lc = config.languages.find((l) => l.code === lang) || config.languages[0];
+    // 打招呼：只播真人錄音（沒有錄音的小人只揮手，不用語音合成）
     const groups = new Map();
     chars.forEach((c) => { const v = (c.def && c.def.voice) || ''; if (!groups.has(v)) groups.set(v, []); groups.get(v).push(c); });
-    let ttsDone = false;
-    for (const [v, group] of groups) {
+    for (const [, group] of groups) {
       if (skipped || !alive) return;
       const audio = voiceAudio(config, group[0].def, lang, 'lines', 'greet');
-      if (!audio && ttsDone) continue;                     // 沒錄音的組只用語音合成說一次
-      if (!audio) ttsDone = true;
-      const talkers = audio ? group : chars.filter((c) => !voiceAudio(config, c.def, lang, 'lines', 'greet'));
-      talkers.forEach((c) => c.talk(true));
-      await say(line(config, 'greet', lang), { tts: lc.tts, audio });
-      talkers.forEach((c) => { c.talk(false); c.setPose('cheer'); c.hop(); });
+      if (!audio) continue;
+      group.forEach((c) => c.talk(true));
+      await say(line(config, 'greet', lang), { audio, noTTS: true });
+      group.forEach((c) => { c.talk(false); c.setPose('cheer'); c.hop(); });
     }
+    if (!skipped && alive) chars.forEach((c) => c.hop());
     chars.forEach((c) => { c.talk(false); c.setPose('cheer'); });
     if (skipped || !alive) return;
     sfx('ding');
