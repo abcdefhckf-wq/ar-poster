@@ -9,6 +9,7 @@ import { Director } from './director.js';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const PREVIEW = params.has('preview');
+const BUILD = 14;                               // 程式版本：改了 js/css 就加 1，並同步 poster.config.json 的 build
 const FRAME_W = 0.72, FRAME_H = 0.6;           // 框框最多占螢幕寬 72%、高 60%
 
 const S = {
@@ -283,6 +284,17 @@ function exitAR() {
 async function main() {
   try {
     S.config = await loadConfig('poster.config.json');
+    // 設定比這版程式新（手機快取了舊網頁）：換個網址重新載入，拿到最新的程式
+    const need = +S.config.build || 0;
+    if (need > BUILD && !PREVIEW) {
+      let tried = '';
+      try { tried = sessionStorage.getItem('arposter.reload') || ''; } catch (_) {}
+      if (tried !== String(need)) {
+        try { sessionStorage.setItem('arposter.reload', String(need)); } catch (_) {}
+        const u = new URL(location.href); u.searchParams.set('b', need); location.replace(u.toString());
+        return;
+      }
+    }
   } catch (e) {
     document.body.innerHTML = '<p style="padding:24px">poster.config.json 讀取失敗：' + e.message + '</p>';
     return;

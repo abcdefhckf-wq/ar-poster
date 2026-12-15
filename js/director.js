@@ -3,7 +3,7 @@
 //   → 若使用者還在原地：用選擇的語言把海報唸完 → 結尾
 // 舞台座標：海報寬 = 1，中心為原點，y 向上，海報平面在 z = 0，正面朝 +z（朝向觀看者）。
 import * as THREE from 'three';
-import { createCharacter, textSprite, FACE_VIEWER, FACE_POSTER } from './characters.js';
+import { createCharacter, textSprite, FACE_VIEWER, FACE_POSTER, BUILTIN_STYLES } from './characters.js';
 import { DISTRACTIONS } from './distractions.js';
 import { pickRegions, toStage, pick, rand, line } from './config.js';
 import { say, stopSpeech } from './speech.js';
@@ -173,8 +173,11 @@ export class Director {
     this.ui.phase('intro');
 
     // 1. 選角色（盡量不跟上次一樣）
-    let pool = c.characters.filter((d) => d.id !== this.lastCharId);
-    if (!pool.length) pool = c.characters;
+    // 只用這版程式認得的造型（萬一設定比程式新，也不會退回預設的貓）
+    const known = c.characters.filter((d) => d.type === 'gltf' || BUILTIN_STYLES.includes(d.style));
+    const cast = known.length ? known : c.characters;
+    let pool = cast.filter((d) => d.id !== this.lastCharId);
+    if (!pool.length) pool = cast;
     const def = pick(pool); this.lastCharId = def.id;
     const ch = await createCharacter(def, this.charHeight);
     this._check(tok);
