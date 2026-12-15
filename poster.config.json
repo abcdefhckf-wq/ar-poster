@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "title": {
     "zh-TW": "視線中斷偵測與焦點還原",
     "en": "Gaze Interruption & Focus Restore",

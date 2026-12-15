@@ -102,28 +102,20 @@ class CharacterBase {
 }
 
 
-/* ── 直接插在頭上的手腳（沒有身體），外觀配合本人：黑色羽絨外套袖子、膚色手、深色長褲、白球鞋 ── */
+/* ── 直接插在頭上的手腳（沒有身體），只有皮膚：不穿衣服、褲子、鞋子 ── */
 const LIMB = { legLen: 0.42, hipX: 0.1, armLen: 0.36 };
-const LIMB_STYLE = { sleeve: 0x1d1e22, quilt: 0x0e0f12, skin: 0xd6a896, pants: 0x3b404b, shoe: 0xf1f1ef, sole: 0x2a2a2a, lace: 0x111111 };
-function buildLimbs(parent, shoulderX, shoulderY, st = LIMB_STYLE) {
-  const sleeve = toon(st.sleeve), quilt = toon(st.quilt), skin = toon(st.skin), pants = toon(st.pants), shoe = toon(st.shoe), sole = toon(st.sole);
+const LIMB_SKIN = 0xc29282;
+function buildLimbs(parent, shoulderX, shoulderY, skinColor = LIMB_SKIN) {
+  const skin = toon(skinColor);
   const legs = [-1, 1].map((side) => {
     const hip = new THREE.Group(); hip.position.set(side * LIMB.hipX, LIMB.legLen, 0);
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, LIMB.legLen - 0.12, 4, 10), pants); leg.position.y = -LIMB.legLen / 2 + 0.02; hip.add(leg);
-    const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.03, 12), pants); hem.position.y = -LIMB.legLen + 0.09; hip.add(hem);
-    // 白色球鞋：鞋身＋深色鞋底＋鞋帶
-    const sh = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), shoe); sh.scale.set(0.95, 0.55, 1.5); sh.position.set(0, -LIMB.legLen + 0.03, 0.035); hip.add(sh);
-    const so = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.07, 0.018, 14), sole); so.scale.set(1, 1, 1.55); so.position.set(0, -LIMB.legLen + 0.005, 0.035); hip.add(so);
-    const la = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.008, 0.05), toon(st.lace)); la.position.set(0, -LIMB.legLen + 0.068, 0.07); hip.add(la);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, LIMB.legLen - 0.1, 4, 10), skin); leg.position.y = -LIMB.legLen / 2 + 0.02; hip.add(leg);
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), skin); foot.scale.set(0.85, 0.5, 1.5); foot.position.set(0, -LIMB.legLen + 0.025, 0.035); hip.add(foot);
     parent.add(hip); return hip;
   });
   const arms = [-1, 1].map((side) => {
     const g = new THREE.Group(); g.position.set(side * shoulderX, shoulderY, 0);
-    // 羽絨袖子：圓鼓鼓的袖管＋幾圈壓線
-    const sl = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, LIMB.armLen - 0.14, 4, 12), sleeve); sl.position.y = -LIMB.armLen / 2 + 0.03; g.add(sl);
-    [0.08, 0.16, 0.24].forEach((d) => { const q = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.008, 6, 18), quilt); q.rotation.x = Math.PI / 2; q.position.y = -d; g.add(q); });
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.054, 0.03, 12), quilt); cuff.position.y = -LIMB.armLen + 0.06; g.add(cuff);
-    // 膚色的手：手掌＋大拇指
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, LIMB.armLen - 0.1, 4, 10), skin); arm.position.y = -LIMB.armLen / 2 + 0.02; g.add(arm);
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), skin); hand.scale.set(0.9, 1.15, 0.7); hand.position.y = -LIMB.armLen + 0.015; g.add(hand);
     const th = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 6), skin); th.scale.set(1, 1.6, 1); th.position.set(-side * 0.035, -LIMB.armLen + 0.03, 0.02); g.add(th);
     parent.add(g); return g;
