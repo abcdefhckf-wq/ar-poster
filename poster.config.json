@@ -1,5 +1,5 @@
 {
-  "version": 17,
+  "version": 18,
   "title": {
     "zh-TW": "視界回復",
     "en": "Vision Restore",
@@ -126,6 +126,9 @@
     },
     "end": {
       "zh-TW": "assets/audio/zh-line-end.mp3"
+    },
+    "greet": {
+      "zh-TW": "assets/audio/zh-line-greet.mp3"
     }
   },
   "regions": [
