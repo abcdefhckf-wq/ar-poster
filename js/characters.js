@@ -160,8 +160,8 @@ const STYLES = {
   // 螺旋槳帽蛋頭：照片蛋頭＋原創四色螺旋槳帽，飛在空中
   meprop: { skin: 0xc29a88, hair: 0xe6d9aa, limbs: true, propeller: true, photo: 'assets/me-face.png' },
   // 組員蛋頭：組員照片（黑色平頭）
-  mate:   { skin: 0xb48a78, hair: 0x4a4542, limbs: true, buzz: true, limbSkin: 0xb58a78, photo: 'assets/mate-face.png',
-            face: { cx: 822, cy: 832, hw: 383, ry: 0.445, eyes: [[670, 762], [1010, 810]], mouth: [800, 1150], lid: 0xb88f80 } }
+  mate:   { skin: 0xd2a487, hair: 0x2a2726, limbs: true, buzz: true, limbSkin: 0xd4a68c, photo: 'assets/mate-face.png',
+            face: { cx: 830, cy: 1078, hw: 670, ry: 0.451, eyes: [[510, 890], [1120, 875]], mouth: [830, 1530], lid: 0xdcae94 } }
 };
 
 const C_OF = (st) => STYLES[st] || STYLES.cat;
