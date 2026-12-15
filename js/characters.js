@@ -7,6 +7,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const FACE_VIEWER = 0, FACE_POSTER = Math.PI;
+const GLTF_CACHE = new Map();
+const TEX_CACHE = new Map();               // 照片貼圖只解碼一次
 export { FACE_VIEWER, FACE_POSTER };
 
 /* ── 共用：卡通材質、表情貼圖 ── */
@@ -96,7 +98,12 @@ class CharacterBase {
     return { yaw: THREE.MathUtils.clamp(yaw, -1.1, 1.1), pitch: THREE.MathUtils.clamp(pitch, -0.45, 0.4) };
   }
   dispose() {
-    this.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => { m.map && m.map.dispose(); m.dispose(); }); });
+    // 快取共用的模型、貼圖不釋放，下次出場就不用重新上傳到 GPU
+    this.root.traverse((o) => {
+      if (o.userData.shared) return;
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) [].concat(o.material).forEach((m) => { if (m.map && !m.map.userData.cached) m.map.dispose(); m.dispose(); });
+    });
     this.root.removeFromParent();
   }
 }
@@ -401,8 +408,9 @@ class BuiltinCharacter extends CharacterBase {
       col.set([1, 1, 1, k], i * 4);
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 4));
-    const tex = new THREE.TextureLoader().load(this.def.photo || C.photo);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const url = this.def.photo || C.photo;
+    if (!TEX_CACHE.has(url)) { const tx = new THREE.TextureLoader().load(url); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.userData.cached = true; TEX_CACHE.set(url, tx); }
+    const tex = TEX_CACHE.get(url);
     const face = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, color: 0xf4f4f4, vertexColors: true, transparent: true, depthWrite: false }));
     face.scale.set(R.x * 1.024, R.y * 1.024, R.z * 1.024); face.position.y = CY; face.renderOrder = 2; head.add(face);
     // 眼皮（眨眼時才看得到）
@@ -491,13 +499,17 @@ class BuiltinCharacter extends CharacterBase {
  * 對應不到的動作會退回 idle；有 headBone 時頭會轉向閱讀位置。 */
 class GltfCharacter extends CharacterBase {
   static async load(def, height) {
-    const gltf = await new GLTFLoader().loadAsync(def.url);
+    // 同一個模型只下載、解析一次（開場載過，演出時就不會再卡一下）
+    if (!GLTF_CACHE.has(def.url)) GLTF_CACHE.set(def.url, new GLTFLoader().loadAsync(def.url));
+    let gltf;
+    try { gltf = await GLTF_CACHE.get(def.url); } catch (e) { GLTF_CACHE.delete(def.url); throw e; }
     return new GltfCharacter(def, gltf, height);
   }
   constructor(def, gltf, height) {
     super(height);
     this.def = def;
     const model = SkeletonUtils.clone(gltf.scene);
+    model.traverse((o) => { o.userData.shared = true; });
     const box = new THREE.Box3().setFromObject(model);
     const h = Math.max(1e-6, box.max.y - box.min.y);
     const k = (height / h) * (def.scale || 1);

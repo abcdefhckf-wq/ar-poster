@@ -10,7 +10,10 @@ import { playIntro } from './intro.js';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const PREVIEW = params.has('preview');
-const BUILD = 16;                               // 程式版本：改了 js/css 就加 1，並同步 poster.config.json 的 build
+const BUILD = 17;
+const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+const MAX_DPR = MOBILE ? 1.5 : 2;          // 手機上 3D 畫面的解析度上限（iPhone 原生 3 倍太吃效能）
+const FRAME_SEC = MOBILE ? 1 / 30 : 0;      // 手機上 3D 每秒畫 30 張，把效能留給海報辨識                               // 程式版本：改了 js/css 就加 1，並同步 poster.config.json 的 build
 const FRAME_W = 0.72, FRAME_H = 0.6;           // 框框最多占螢幕寬 72%、高 60%
 
 const S = {
@@ -82,15 +85,17 @@ async function createMindAREngine() {
   const mindar = new MindARThree({
     container, imageTargetSrc: S.config.poster.target,
     uiScanning: 'no', uiLoading: 'no', uiError: 'no',
-    filterMinCF: 0.0001, filterBeta: 0.001, missTolerance: 5, warmupTolerance: 3
+    filterMinCF: 0.0005, filterBeta: 10, missTolerance: 5, warmupTolerance: 3
   });
   const { renderer, scene, camera } = mindar;
+  renderer.setPixelRatio(Math.min(MAX_DPR, devicePixelRatio));
   scene.add(camera);
   addLights(scene);
   const anchor = mindar.addAnchor(0);
   anchor.onTargetFound = onFound;
   anchor.onTargetLost = onLost;
   await mindar.start();
+  renderer.setSize(container.clientWidth, container.clientHeight);   // 套用上面的解析度上限
   return { scene, camera, renderer, anchor, container, mindar };
 }
 
@@ -98,7 +103,7 @@ async function createMindAREngine() {
 async function createPlainEngine({ withCamera }) {
   const container = $('ar');
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.setPixelRatio(Math.min(MAX_DPR, devicePixelRatio));
   renderer.domElement.style.position = 'absolute'; renderer.domElement.style.inset = '0';
   container.appendChild(renderer.domElement);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
@@ -227,7 +232,7 @@ async function startAR() {
     $('introEnter').textContent = t('introEnter'); $('introEnter').disabled = true;
     $('introState').textContent = t('loading'); $('introState').classList.remove('ready');
     $('introScreen').classList.remove('out'); $('introScreen').hidden = false;
-    intro = playIntro({ config: S.config, lang: S.lang, t, box: $('introStage') });
+    intro = playIntro({ config: S.config, lang: S.lang, t, box: $('introStage'), maxDpr: MAX_DPR, frameSec: MOBILE ? 1 / 30 : 0 });
     enterP = new Promise((res) => { $('introEnter').onclick = () => { unlockAudio(); res(); }; });
   } else loading(true, t('loading'));
   try {
@@ -269,8 +274,11 @@ async function startAR() {
   }
   const clock = new THREE.Clock();
   const { renderer, scene, camera } = S.engine;
+  let acc = 0;
   renderer.setAnimationLoop(() => {
-    const dt = clock.getDelta();
+    acc += clock.getDelta();
+    if (acc < FRAME_SEC) return;                // 手機：30fps
+    const dt = Math.min(acc, 0.1); acc = 0;
     if (S.director) S.director.update(dt);
     scene.updateMatrixWorld();
     if (S.mode === 'tracked' && S.tracking && S.stage.parent === (S.engine.anchor && S.engine.anchor.group)) { S.lastWorld.copy(S.stage.matrixWorld); S.hasWorld = true; }

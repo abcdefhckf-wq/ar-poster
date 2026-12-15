@@ -11,14 +11,14 @@ const GAP = 0.3;                 // 小人之間的距離
  * @param {object} o  config, lang, t(key), box（放小人的元素）
  * @returns {{ done: Promise<void>, skip(): void, dispose(): void }}
  */
-export function playIntro({ config, lang, t, box }) {
+export function playIntro({ config, lang, t, box, maxDpr = 2, frameSec = 0 }) {
   let skipped = false, alive = true, resolveDone;
   const done = new Promise((r) => { resolveDone = r; });
   const finish = () => { if (resolveDone) { resolveDone(); resolveDone = null; } };
 
   // 小舞台
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.setPixelRatio(Math.min(maxDpr, devicePixelRatio));
   box.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8796b0, 2.4));
@@ -39,8 +39,11 @@ export function playIntro({ config, lang, t, box }) {
   const tweens = new Set();
   const animate = (sec, fn) => new Promise((res) => tweens.add({ t: 0, sec, fn, res }));
   const wait = (sec) => animate(sec, () => {});
+  let acc = 0;
   renderer.setAnimationLoop(() => {
-    const dt = Math.min(0.1, clock.getDelta());
+    acc += clock.getDelta();
+    if (acc < frameSec) return;
+    const dt = Math.min(0.1, acc); acc = 0;
     for (const tw of [...tweens]) { tw.t += dt; const k = Math.min(1, tw.t / tw.sec); tw.fn(k); if (k >= 1) { tweens.delete(tw); tw.res(); } }
     chars.forEach((c) => c.update(dt));
     renderer.render(scene, camera);
