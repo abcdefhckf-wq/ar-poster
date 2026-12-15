@@ -110,7 +110,9 @@ const STYLES = {
   // 捲髮男孩：深膚色、黑色捲髮、橘紅帽 T、牛仔褲
   curly:  { skin: 0x8d5a3b, shirt: 0xe76f51, pants: 0x3d5a80, hair: 0x1b1410, shoe: 0xf5f5f5, hand: 0x8d5a3b, blush: 0xc0605a },
   // 牛：白底黑斑、粉紅鼻子
-  cow:    { skin: 0xf7f4ef, shirt: 0xf7f4ef, pants: 0xf7f4ef, hair: 0x222222, shoe: 0x4a4a4a, hand: 0xf7f4ef, belly: 0xf7f4ef, blush: 0xffb3b3 }
+  cow:    { skin: 0xf7f4ef, shirt: 0xf7f4ef, pants: 0xf7f4ef, hair: 0x222222, shoe: 0x4a4a4a, hand: 0xf7f4ef, belly: 0xf7f4ef, blush: 0xffb3b3 },
+  // 金髮大頭：只有頭，浮在空中（依設計者照片做的 Q 版）
+  me:     { skin: 0xf1c9a5, hair: 0xf3e7b3, blush: 0xe89a86, headOnly: true }
 };
 
 class BuiltinCharacter extends CharacterBase {
@@ -123,45 +125,54 @@ class BuiltinCharacter extends CharacterBase {
     body.scale.setScalar(s);
     this.root.add(body);
 
-    // 腿
-    const legGeo = new THREE.CapsuleGeometry(0.09, 0.22, 4, 10);
-    this.legs = [-1, 1].map((side) => {
-      const hip = new THREE.Group(); hip.position.set(side * 0.12, 0.42, 0);
-      const leg = new THREE.Mesh(legGeo, toon(C.pants)); leg.position.y = -0.18; hip.add(leg);
-      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), toon(C.shoe)); shoe.scale.set(1, 0.6, 1.4); shoe.position.set(0, -0.36, 0.03); hip.add(shoe);
-      body.add(hip); return hip;
-    });
-    // 身體
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.28, 6, 14), toon(C.shirt));
-    torso.position.y = 0.7; body.add(torso);
-    if (C.belly && C.belly !== C.shirt) {
-      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), toon(C.belly));
-      belly.scale.set(1, 1.15, 0.5); belly.position.set(0, 0.66, 0.14); body.add(belly);
+    if (C.headOnly) {
+      // 只有頭：手腳是空的群組，讓動畫程式照常運作
+      this.legs = [new THREE.Group(), new THREE.Group()];
+      this.arms = [new THREE.Group(), new THREE.Group()];
+    } else {
+      // 腿
+      const legGeo = new THREE.CapsuleGeometry(0.09, 0.22, 4, 10);
+      this.legs = [-1, 1].map((side) => {
+        const hip = new THREE.Group(); hip.position.set(side * 0.12, 0.42, 0);
+        const leg = new THREE.Mesh(legGeo, toon(C.pants)); leg.position.y = -0.18; hip.add(leg);
+        const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), toon(C.shoe)); shoe.scale.set(1, 0.6, 1.4); shoe.position.set(0, -0.36, 0.03); hip.add(shoe);
+        body.add(hip); return hip;
+      });
+      // 身體
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.28, 6, 14), toon(C.shirt));
+      torso.position.y = 0.7; body.add(torso);
+      if (C.belly && C.belly !== C.shirt) {
+        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), toon(C.belly));
+        belly.scale.set(1, 1.15, 0.5); belly.position.set(0, 0.66, 0.14); body.add(belly);
+      }
+      // 手臂（肩膀為樞紐）
+      const armGeo = new THREE.CapsuleGeometry(0.065, 0.26, 4, 10);
+      this.arms = [-1, 1].map((side) => {
+        const sh = new THREE.Group(); sh.position.set(side * 0.27, 0.86, 0);
+        const arm = new THREE.Mesh(armGeo, toon(C.shirt)); arm.position.y = -0.17; sh.add(arm);
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), toon(C.hand)); hand.position.y = -0.34; sh.add(hand);
+        sh.rotation.z = side * 0.15;
+        body.add(sh); return sh;
+      });
     }
-    // 手臂（肩膀為樞紐）
-    const armGeo = new THREE.CapsuleGeometry(0.065, 0.26, 4, 10);
-    this.arms = [-1, 1].map((side) => {
-      const sh = new THREE.Group(); sh.position.set(side * 0.27, 0.86, 0);
-      const arm = new THREE.Mesh(armGeo, toon(C.shirt)); arm.position.y = -0.17; sh.add(arm);
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), toon(C.hand)); hand.position.y = -0.34; sh.add(hand);
-      sh.rotation.z = side * 0.15;
-      body.add(sh); return sh;
-    });
     // 頭（脖子為樞紐）
-    const head = this.head = new THREE.Group(); head.position.y = 0.98; body.add(head);
+    const head = this.head = new THREE.Group(); head.position.y = C.headOnly ? 0.12 : 0.98; body.add(head);
+    if (C.headOnly) head.scale.setScalar(1.7);
     const skull = new THREE.Mesh(new THREE.SphereGeometry(0.33, 24, 20), toon(C.skin));
     skull.position.y = 0.3; head.add(skull);
+    if (this.style === 'me') skull.scale.set(1.08, 0.98, 1);
+    this.eyeOpen = this.style === 'me' ? 0.62 : 1.25;
     // 眼睛、腮紅、嘴巴
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1b1b2a });
     const eyeY = this.style === 'cow' ? 0.38 : 0.32;
     this.eyes = [-1, 1].map((side) => {
       const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), eyeMat);
-      e.scale.set(1, 1.25, 0.6); e.position.set(side * 0.12, eyeY, 0.3); head.add(e);
+      e.scale.set(this.style === 'me' ? 1.3 : 1, this.eyeOpen, 0.6); e.position.set(side * 0.125, eyeY, 0.3); head.add(e);
       const hl = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.position.set(0.018, 0.022, 0.04); e.add(hl);
       return e;
     });
     if (this.style !== 'cow') {
-      [-1, 1].forEach((side) => { const b = new THREE.Mesh(new THREE.CircleGeometry(0.045, 14), new THREE.MeshBasicMaterial({ color: C.blush, transparent: true, opacity: this.style === 'curly' ? 0.45 : 0.7 })); b.position.set(side * 0.2, 0.24, 0.3); b.lookAt(side * 0.6, 0.24, 1.2); head.add(b); });
+      [-1, 1].forEach((side) => { const b = new THREE.Mesh(new THREE.CircleGeometry(0.045, 14), new THREE.MeshBasicMaterial({ color: C.blush, transparent: true, opacity: this.style === 'curly' ? 0.45 : this.style === 'me' ? 0.3 : 0.7 })); b.position.set(side * 0.2, 0.24, 0.3); b.lookAt(side * 0.6, 0.24, 1.2); head.add(b); });
     }
     this.mouth = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), new THREE.MeshBasicMaterial({ color: 0x8a2b2b }));
     this.mouth.scale.set(1.2, 0.35, 0.4); this.mouth.position.set(0, 0.2, 0.31); head.add(this.mouth);
@@ -215,6 +226,39 @@ class BuiltinCharacter extends CharacterBase {
       // 帽 T 的帽子與繩子
       const hood = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 8, 20), toon(0xd35f45)); hood.rotation.x = Math.PI / 2; hood.position.set(0, 0.95, -0.03); body.add(hood);
       [-1, 1].forEach((side) => { const str = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 6), toon(0xffffff)); str.position.set(side * 0.06, 0.84, 0.21); body.add(str); });
+    } else if (this.style === 'me') {
+      // 白金色短刺頭
+      const hairMat = toon(C.hair);
+      // 前面髮際線在眉毛上方，後面蓋到後腦勺
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.355, 28, 18, 0, Math.PI * 2, 0, 1.45), hairMat);
+      cap.position.y = 0.3; cap.scale.set(1.09, 1, 1.03); cap.rotation.x = -0.45; head.add(cap);
+      const spike = new THREE.ConeGeometry(0.035, 0.1, 6);
+      let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 70; i++) {
+        const th = rnd() * Math.PI * 2, ph = rnd() * 1.05;              // 頭頂到側邊
+        const dir = new THREE.Vector3(Math.sin(ph) * Math.cos(th) * 1.09, Math.cos(ph), Math.sin(ph) * Math.sin(th) * 1.03);
+        if (dir.z > 0.55 && dir.y < 0.75) continue;                        // 前額另外做瀏海
+        const m = new THREE.Mesh(spike, hairMat);
+        m.position.copy(dir).multiplyScalar(0.35).add(new THREE.Vector3(0, 0.31, 0));
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().add(new THREE.Vector3(0, 0.6, 0)).normalize());
+        m.scale.setScalar(0.8 + rnd() * 0.6); head.add(m);
+      }
+      // 短瀏海：一排往下的小尖
+      for (let i = -4; i <= 4; i++) {
+        const a = i * 0.16;
+        const m = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 6), hairMat);
+        m.position.set(Math.sin(a) * 0.34, 0.5 - Math.abs(i) * 0.01, Math.cos(a) * 0.29);
+        m.rotation.set(Math.PI - 0.5, a, 0); head.add(m);
+      }
+      // 深色粗直眉
+      [-1, 1].forEach((side) => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.03, 0.02), basic(0x2a1d16)); b.position.set(side * 0.13, 0.41, 0.31); b.rotation.set(-0.15, side * 0.35, side * 0.06); head.add(b); });
+      // 耳朵
+      [-1, 1].forEach((side) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), toon(C.skin)); e.scale.set(0.5, 1, 0.8); e.position.set(side * 0.355, 0.29, 0); head.add(e); });
+      // 鼻子、嘴唇、鬍渣
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), toon(0xe9b994)); nose.scale.set(1.3, 0.9, 0.8); nose.position.set(0, 0.26, 0.33); head.add(nose);
+      this.mouth.material.color.setHex(0xc9786f); this.mouth.scale.set(1.9, 0.45, 0.4); this.mouth.position.set(0, 0.17, 0.315);
+      const stub = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 10, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.35), new THREE.MeshBasicMaterial({ color: 0x6b5a50, transparent: true, opacity: 0.1 }));
+      stub.scale.set(1.2, 1, 1); stub.position.set(0, 0.24, 0.17); head.add(stub);
     } else if (this.style === 'cow') {
       // 黑色斑點
       const spot = toon(0x222222);
@@ -249,7 +293,14 @@ class BuiltinCharacter extends CharacterBase {
     this.legs[1].rotation.x = damp(this.legs[1].rotation.x, -sw, 14, dt);
     let bob = this.walking ? Math.abs(Math.sin(t * 11)) * 0.04 : Math.sin(t * 2) * 0.012;
     if (this._hopT != null) { this._hopT += dt; const k = this._hopT / 0.45; bob += k < 1 ? Math.sin(k * Math.PI) * 0.35 : 0; if (k >= 1) this._hopT = null; }
-    this.body.position.y = bob * this.body.scale.y;
+    if (this.C.headOnly) {
+      // 只有頭：浮在空中慢慢上下飄，移動時往前傾，用歪頭代替手勢
+      const float = 0.45 + Math.sin(t * 2.2) * 0.035 + bob * 1.5;
+      this.body.position.y = float * this.body.scale.y;
+      const tilt = { point: 0.35, think: -0.3, shrug: 0.25, cheer: Math.sin(t * 8) * 0.2, wave: Math.sin(t * 6) * 0.25 }[this.pose] || 0;
+      this.body.rotation.z = damp(this.body.rotation.z, tilt, 8, dt);
+      this.body.rotation.x = damp(this.body.rotation.x, this.walking ? 0.25 : 0, 6, dt);
+    } else this.body.position.y = bob * this.body.scale.y;
     // 手臂姿勢：[左臂前後, 左臂外張, 右臂前後, 右臂外張]（前後：負值往前抬；外張：正值往外）
     const P = {
       idle: [0, 0.15, 0, 0.15], walk: [sw, 0.15, -sw, 0.15],
@@ -268,8 +319,8 @@ class BuiltinCharacter extends CharacterBase {
     this.head.rotation.x = damp(this.head.rotation.x, la.pitch * 0.8, 8, dt);
     // 眨眼、說話
     if (t > this.blinkAt) { this.blinkAt = t + 2 + Math.random() * 3; this._blinkT = 0; }
-    let eyeS = 1.25;
-    if (this._blinkT != null) { this._blinkT += dt; eyeS = this._blinkT < 0.12 ? 0.15 : 1.25; if (this._blinkT > 0.12) this._blinkT = null; }
+    let eyeS = this.eyeOpen;
+    if (this._blinkT != null) { this._blinkT += dt; eyeS = this._blinkT < 0.12 ? 0.12 : this.eyeOpen; if (this._blinkT > 0.12) this._blinkT = null; }
     this.eyes.forEach((e) => { e.scale.y = eyeS; });
     const open = this.talking ? 0.35 + Math.abs(Math.sin(t * 16)) * 0.9 : 0.35;
     this.mouth.scale.y = damp(this.mouth.scale.y, open, 20, dt);

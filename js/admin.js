@@ -22,7 +22,7 @@ const LINE_INFO = {
 const DIST_INFO = {
   phone: '📱 手機響', bird: '🐦 小鳥飛過', plane: '✈️ 紙飛機打到頭', cat: '🐈 貓咪跑過', call: '🗣️ 有人在叫', alarm: '⏰ 鬧鐘響', rain: '🌧️ 突然下雨', butterfly: '🦋 蝴蝶繞圈', ball: '⚽ 足球滾來', notify: '💬 跳出通知'
 };
-const BUILTIN = { cat: ['🐱', '貓咪'], dragon: ['🐲', '小龍'], curly: ['🧑🏾', '捲髮男孩'], cow: ['🐮', '牛'] };
+const BUILTIN = { cat: ['🐱', '貓咪'], dragon: ['🐲', '小龍'], curly: ['🧑🏾', '捲髮男孩'], cow: ['🐮', '牛'], me: ['👱', '金髮大頭（只有頭）'] };
 
 let C = null;                          // 目前的設定
 const assets = new Map();              // 路徑 → Blob（這次新上傳、還沒放上網站的檔案）

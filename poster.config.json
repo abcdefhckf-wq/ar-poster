@@ -185,6 +185,12 @@
       "type": "builtin",
       "style": "cow",
       "enabled": true
+    },
+    {
+      "id": "me",
+      "type": "builtin",
+      "style": "me",
+      "enabled": true
     }
   ],
   "distractions": [
