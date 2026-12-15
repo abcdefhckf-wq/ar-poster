@@ -101,6 +101,56 @@ class CharacterBase {
   }
 }
 
+
+/* ── 直接插在頭上的手腳（沒有身體），外觀配合本人：黑色羽絨外套袖子、膚色手、深色長褲、白球鞋 ── */
+const LIMB = { legLen: 0.42, hipX: 0.1, armLen: 0.36 };
+const LIMB_STYLE = { sleeve: 0x1d1e22, quilt: 0x0e0f12, skin: 0xd6a896, pants: 0x3b404b, shoe: 0xf1f1ef, sole: 0x2a2a2a, lace: 0x111111 };
+function buildLimbs(parent, shoulderX, shoulderY, st = LIMB_STYLE) {
+  const sleeve = toon(st.sleeve), quilt = toon(st.quilt), skin = toon(st.skin), pants = toon(st.pants), shoe = toon(st.shoe), sole = toon(st.sole);
+  const legs = [-1, 1].map((side) => {
+    const hip = new THREE.Group(); hip.position.set(side * LIMB.hipX, LIMB.legLen, 0);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, LIMB.legLen - 0.12, 4, 10), pants); leg.position.y = -LIMB.legLen / 2 + 0.02; hip.add(leg);
+    const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.03, 12), pants); hem.position.y = -LIMB.legLen + 0.09; hip.add(hem);
+    // 白色球鞋：鞋身＋深色鞋底＋鞋帶
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), shoe); sh.scale.set(0.95, 0.55, 1.5); sh.position.set(0, -LIMB.legLen + 0.03, 0.035); hip.add(sh);
+    const so = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.07, 0.018, 14), sole); so.scale.set(1, 1, 1.55); so.position.set(0, -LIMB.legLen + 0.005, 0.035); hip.add(so);
+    const la = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.008, 0.05), toon(st.lace)); la.position.set(0, -LIMB.legLen + 0.068, 0.07); hip.add(la);
+    parent.add(hip); return hip;
+  });
+  const arms = [-1, 1].map((side) => {
+    const g = new THREE.Group(); g.position.set(side * shoulderX, shoulderY, 0);
+    // 羽絨袖子：圓鼓鼓的袖管＋幾圈壓線
+    const sl = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, LIMB.armLen - 0.14, 4, 12), sleeve); sl.position.y = -LIMB.armLen / 2 + 0.03; g.add(sl);
+    [0.08, 0.16, 0.24].forEach((d) => { const q = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.008, 6, 18), quilt); q.rotation.x = Math.PI / 2; q.position.y = -d; g.add(q); });
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.054, 0.03, 12), quilt); cuff.position.y = -LIMB.armLen + 0.06; g.add(cuff);
+    // 膚色的手：手掌＋大拇指
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), skin); hand.scale.set(0.9, 1.15, 0.7); hand.position.y = -LIMB.armLen + 0.015; g.add(hand);
+    const th = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 6), skin); th.scale.set(1, 1.6, 1); th.position.set(-side * 0.035, -LIMB.armLen + 0.03, 0.02); g.add(th);
+    parent.add(g); return g;
+  });
+  return { legs, arms };
+}
+/** 手腳動作（走路擺動、指、揮手…），內建小人和 GLB 共用 */
+function animateLimbs(ch, dt) {
+  const t = ch.t, walkK = ch.walking ? 1 : 0;
+  const sw = Math.sin(t * 11) * 0.6 * walkK;
+  ch.legs[0].rotation.x = damp(ch.legs[0].rotation.x, sw, 14, dt);
+  ch.legs[1].rotation.x = damp(ch.legs[1].rotation.x, -sw, 14, dt);
+  // [左臂前後, 左臂外張, 右臂前後, 右臂外張]（前後：負值往前抬；外張：正值往外）
+  const P = {
+    idle: [0, 0.15, 0, 0.15], walk: [sw, 0.15, -sw, 0.15],
+    point: [0, 0.15, -1.1, 1.25], wave: [0, 0.15, -0.2, 2.5 + Math.sin(t * 10) * 0.35],
+    phone: [0, 0.15, -2.5, -0.35], think: [-2.1, -0.45, 0, 0.15],
+    cheer: [-0.3, 2.6, -0.3, 2.6], shrug: [-0.5, 0.95, -0.5, 0.95], read: [-1.15, -0.3, -1.15, -0.3]
+  };
+  const pose = ch.walking ? P.walk : (P[ch.pose] || P.idle);
+  ch.arms[0].rotation.x = damp(ch.arms[0].rotation.x, pose[0], 10, dt);
+  ch.arms[0].rotation.z = damp(ch.arms[0].rotation.z, -pose[1], 10, dt);
+  ch.arms[1].rotation.x = damp(ch.arms[1].rotation.x, pose[2], 10, dt);
+  ch.arms[1].rotation.z = damp(ch.arms[1].rotation.z, pose[3], 10, dt);
+  return sw;
+}
+
 /* ── 內建 Q 版小人 ── */
 const STYLES = {
   // 貓咪：橘色毛、白肚子、白腳掌
@@ -114,8 +164,10 @@ const STYLES = {
   // 金髮大頭：只有頭，浮在空中（依設計者照片做的 Q 版）
   meq:    { skin: 0xf1c9a5, hair: 0xf3e7b3, blush: 0xe89a86, headOnly: true },
   // 寫實大頭：用設計者的照片貼在頭上（assets/me-face.png）
-  me:     { skin: 0xc29a88, hair: 0xe6d9aa, headOnly: true, photo: 'assets/me-face.png' }
+  me:     { skin: 0xc29a88, hair: 0xe6d9aa, limbs: true, photo: 'assets/me-face.png' }
 };
+
+const C_OF = (st) => STYLES[st] || STYLES.cat;
 
 class BuiltinCharacter extends CharacterBase {
   constructor(style = 'cat', height = 0.3, def = {}) {
@@ -123,12 +175,14 @@ class BuiltinCharacter extends CharacterBase {
     this.def = def || {};
     this.style = STYLES[style] ? style : 'cat';
     const C = this.C = STYLES[this.style];
-    const s = height / 1.6;                       // 模型以 1.6 單位高建模，再縮放
+    const s = height / (C_OF(style).limbs ? 1.3 : 1.6);   // 模型以 1.6 單位高建模（頭＋手腳的 1.3），再縮放
     const body = this.body = new THREE.Group();
     body.scale.setScalar(s);
     this.root.add(body);
 
-    if (C.headOnly) {
+    if (C.limbs) {
+      this.legs = []; this.arms = [];             // 等頭做好再接手腳（_photoHead 裡）
+    } else if (C.headOnly) {
       // 只有頭：手腳是空的群組，讓動畫程式照常運作
       this.legs = [new THREE.Group(), new THREE.Group()];
       this.arms = [new THREE.Group(), new THREE.Group()];
@@ -287,8 +341,14 @@ class BuiltinCharacter extends CharacterBase {
   /** 寫實頭：橢球頭型＋照片臉＋立體金髮；眨眼用眼皮蓋住，說話時嘴巴張開 */
   _photoHead(C) {
     const head = this.head;
-    head.scale.setScalar(1.35);
     const R = { x: 0.30, y: 0.434, z: 0.36 }, CY = 0.3;
+    if (C.limbs) {
+      // 頭直接站在火柴腿上：頭底部在腿的頂端，手臂插在頭的兩側偏下
+      head.scale.setScalar(1); head.position.y = LIMB.legLen - 0.03 - CY + R.y;
+      const cy = head.position.y + CY;
+      const L = buildLimbs(this.body, R.x * 0.95, cy - R.y * 0.3);
+      this.legs = L.legs; this.arms = L.arms;
+    } else head.scale.setScalar(1.35);
     const S = 0.30 / 302;                                  // 照片像素 → 頭部單位（頭寬 604 像素）
     const px = (x, y) => ({ x: (x - 802) * S, y: (807 - y) * S });
     const surf = (x, y, lift = 0.004) => {               // 臉表面上的點
@@ -362,11 +422,8 @@ class BuiltinCharacter extends CharacterBase {
     this.t += dt;
     this._updateMove(dt);
     const t = this.t;
-    // 走路擺動／待機呼吸
-    const walkK = this.walking ? 1 : 0;
-    const sw = Math.sin(t * 11) * 0.6 * walkK;
-    this.legs[0].rotation.x = damp(this.legs[0].rotation.x, sw, 14, dt);
-    this.legs[1].rotation.x = damp(this.legs[1].rotation.x, -sw, 14, dt);
+    // 走路擺動／待機呼吸、手臂姿勢
+    const sw = animateLimbs(this, dt);
     let bob = this.walking ? Math.abs(Math.sin(t * 11)) * 0.04 : Math.sin(t * 2) * 0.012;
     if (this._hopT != null) { this._hopT += dt; const k = this._hopT / 0.45; bob += k < 1 ? Math.sin(k * Math.PI) * 0.35 : 0; if (k >= 1) this._hopT = null; }
     if (this.C.headOnly) {
@@ -377,18 +434,6 @@ class BuiltinCharacter extends CharacterBase {
       this.body.rotation.z = damp(this.body.rotation.z, tilt, 8, dt);
       this.body.rotation.x = damp(this.body.rotation.x, this.walking ? 0.25 : 0, 6, dt);
     } else this.body.position.y = bob * this.body.scale.y;
-    // 手臂姿勢：[左臂前後, 左臂外張, 右臂前後, 右臂外張]（前後：負值往前抬；外張：正值往外）
-    const P = {
-      idle: [0, 0.15, 0, 0.15], walk: [sw, 0.15, -sw, 0.15],
-      point: [0, 0.15, -1.1, 1.25], wave: [0, 0.15, -0.2, 2.5 + Math.sin(t * 10) * 0.35],
-      phone: [0, 0.15, -2.5, -0.35], think: [-2.1, -0.45, 0, 0.15],
-      cheer: [-0.3, 2.6, -0.3, 2.6], shrug: [-0.5, 0.95, -0.5, 0.95], read: [-1.15, -0.3, -1.15, -0.3]
-    };
-    const pose = this.walking ? P.walk : (P[this.pose] || P.idle);
-    this.arms[0].rotation.x = damp(this.arms[0].rotation.x, pose[0], 10, dt);
-    this.arms[0].rotation.z = damp(this.arms[0].rotation.z, -pose[1], 10, dt);
-    this.arms[1].rotation.x = damp(this.arms[1].rotation.x, pose[2], 10, dt);
-    this.arms[1].rotation.z = damp(this.arms[1].rotation.z, pose[3], 10, dt);
     // 頭看向注視點
     const la = this._lookAngles(this.height * 0.75);
     this.head.rotation.y = damp(this.head.rotation.y, la.yaw * 0.8, 8, dt);
@@ -428,7 +473,23 @@ class GltfCharacter extends CharacterBase {
     // body：整個模型的樞紐（只有頭的模型放在頭的中心，方便轉頭、歪頭、飄）
     this.body = new THREE.Group(); this.root.add(this.body);
     this.headOnly = !!def.headOnly;
-    if (this.headOnly) {
+    this.limbs = !!def.limbs;
+    if (this.limbs) {
+      // 頭直接插上手腳：rig 用 1.3 單位高的比例，頭放在腿上
+      const sS = height / 1.3;
+      const rig = new THREE.Group(); rig.scale.setScalar(sS); this.body.add(rig);
+      const headH = 0.87 * sS * (def.scale || 1), kk = headH / h;
+      model.scale.setScalar(kk);
+      const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+      model.position.set(-c.x * kk, -c.y * kk, -c.z * kk);
+      this.headG = new THREE.Group(); this.headG.position.y = (LIMB.legLen - 0.03) * sS + headH / 2; this.body.add(this.headG);
+      this.headG.add(model);
+      const halfW = size.x * kk * 0.5 * 0.9;
+      const L = buildLimbs(rig, halfW / sS, (this.headG.position.y - headH * 0.2) / sS);
+      this.legs = L.legs; this.arms = L.arms;
+      model.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => { m.side = THREE.DoubleSide; }); });
+      this.baseY = 0;
+    } else if (this.headOnly) {
       const c = box.getCenter(new THREE.Vector3());
       model.position.set(-c.x * k, -c.y * k, -c.z * k);
       this.baseY = h * k * 0.5;
@@ -436,7 +497,7 @@ class GltfCharacter extends CharacterBase {
     } else {
       model.position.y = -box.min.y * k; this.baseY = 0;
     }
-    this.body.add(model);
+    if (!this.limbs) this.body.add(model);
     this.mixer = new THREE.AnimationMixer(model);
     this.clips = {};
     const names = Object.assign({ idle: 'idle', walk: 'walk', talk: 'talk', wave: 'wave', point: 'point', hop: 'jump' }, def.clips || {});
@@ -462,7 +523,7 @@ class GltfCharacter extends CharacterBase {
   update(dt) {
     this.t += dt;
     this._updateMove(dt);
-    if (this.headOnly || !Object.keys(this.clips).length) this._procedural(dt);
+    if (this.limbs || this.headOnly || !Object.keys(this.clips).length) this._procedural(dt);
     let key = this.walking ? 'walk' : (this.talking && this.clips.talk ? 'talk' : (this.pose === 'wave' || this.pose === 'cheer' ? 'wave' : this.pose === 'point' ? 'point' : 'idle'));
     if (this._hopUntil && this.t < this._hopUntil) key = 'hop';
     this._play(key);
@@ -479,6 +540,18 @@ class GltfCharacter extends CharacterBase {
 /** 沒有動畫的模型（例如 AI 掃描的大頭）：用程式做飄浮、轉頭、歪頭、跳、說話點頭 */
 GltfCharacter.prototype._procedural = function (dt) {
   const t = this.t, b = this.body, H = this.height;
+  if (this.limbs) {
+    animateLimbs(this, dt);
+    let y = this.walking ? Math.abs(Math.sin(t * 11)) * H * 0.025 : Math.sin(t * 2) * H * 0.006;
+    if (this._hopT != null) { this._hopT += dt; const k = this._hopT / 0.45; if (k < 1) y += Math.sin(k * Math.PI) * H * 0.25; else this._hopT = null; }
+    b.position.y = y;
+    const hg = this.headG, la = this._lookAngles(hg.position.y);
+    const nod = this.talking ? Math.sin(t * 7) * 0.06 : 0;
+    hg.rotation.y = damp(hg.rotation.y, la.yaw * 0.8, 8, dt);
+    hg.rotation.x = damp(hg.rotation.x, la.pitch * 0.7 + nod, 8, dt);
+    hg.rotation.z = damp(hg.rotation.z, this.pose === 'think' ? -0.2 : 0, 6, dt);
+    return;
+  }
   let y = this.baseY;
   if (this.headOnly) y += H * (0.28 + Math.sin(t * 2.2) * 0.03);
   if (this.walking) y += Math.abs(Math.sin(t * 9)) * H * 0.04;
