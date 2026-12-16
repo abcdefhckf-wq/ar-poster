@@ -1,5 +1,5 @@
 {
-  "version": 25,
+  "version": 26,
   "title": {
     "zh-TW": "視界回復",
     "en": "Vision Restore",
@@ -371,12 +371,12 @@
           "analysis": "assets/audio/zh-blonde-analysis.mp3"
         },
         "lines": {
-          "intro": "assets/audio/zh-blonde-line-intro.mp3",
-          "distracted": "assets/audio/zh-blonde-line-distracted.mp3",
-          "back": "assets/audio/zh-blonde-line-back.mp3",
-          "highlight": "assets/audio/zh-blonde-line-highlight.mp3",
-          "readAll": "assets/audio/zh-blonde-line-readAll.mp3",
-          "end": "assets/audio/zh-blonde-line-end.mp3"
+          "intro": "assets/audio/zh-blonde-line-intro.mp3?r=2",
+          "distracted": "assets/audio/zh-blonde-line-distracted.mp3?r=2",
+          "back": "assets/audio/zh-blonde-line-back.mp3?r=2",
+          "highlight": "assets/audio/zh-blonde-line-highlight.mp3?r=2",
+          "readAll": "assets/audio/zh-blonde-line-readAll.mp3?r=2",
+          "end": "assets/audio/zh-blonde-line-end.mp3?r=2"
         }
       }
     }
